@@ -33,6 +33,9 @@ class ErrorCode(str, Enum):
     UNAUTHENTICATED = "UNAUTHENTICATED"  # no, bad, expired or revoked token / bad credentials
     FORBIDDEN = "FORBIDDEN"  # authenticated, wrong role
     TOO_MANY_ATTEMPTS = "TOO_MANY_ATTEMPTS"  # login lockout
+    # Sign-off (C-038)
+    REAUTH_FAILED = "REAUTH_FAILED"  # password re-entry at signing did not match
+    SIGNING_KEY_MISSING = "SIGNING_KEY_MISSING"  # no unit key yet, or it cannot be unlocked
     # Raised by the stub switch when an implementation has not shipped yet
     NOT_IMPLEMENTED = "NOT_IMPLEMENTED"
 
@@ -57,6 +60,8 @@ HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.UNAUTHENTICATED: 401,
     ErrorCode.FORBIDDEN: 403,
     ErrorCode.TOO_MANY_ATTEMPTS: 429,
+    ErrorCode.REAUTH_FAILED: 403,
+    ErrorCode.SIGNING_KEY_MISSING: 409,
     ErrorCode.NOT_IMPLEMENTED: 501,
 }
 

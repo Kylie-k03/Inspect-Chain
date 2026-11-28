@@ -86,3 +86,30 @@ class Bundle(BaseModel):
     report_manifest: dict[str, Any]  # schema owned by P3 (schemas/report_manifest.py)
     review: dict[str, Any] | None = None  # advisory, NOT covered by the signature
     rescan_config: dict[str, Any] | None = None  # see contract log C-012
+    amendments: list[dict[str, Any]] = []  # signed amendments after sign-off (C-040)
+
+
+CheckStatus = Literal["pass", "fail", "skip"]
+
+
+class BundleCheck(BaseModel):
+    id: Literal["bundle", "records", "chain", "signature", "manifest", "buyer", "amendments"]
+    title: str
+    status: CheckStatus
+    detail: str
+
+
+class BundleReport(BaseModel):
+    """Result of verifying a bundle. Same checks, ids and statuses as verifier/src/verify.js."""
+
+    ok: bool
+    label: Literal["Records Intact", "Records NOT intact"]
+    checks: list[BundleCheck]
+    failed_index: int | None = None
+    failed_serial: str | None = None
+    tip: str | None = None
+    flags: list[str] = []
+    notes: list[str] = []
+
+    def status(self, check_id: str) -> str | None:
+        return next((c.status for c in self.checks if c.id == check_id), None)

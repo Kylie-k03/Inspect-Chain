@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.core import security
+from backend.app.db.models_core import LimitSample
 from backend.app.db.seed import create_user
 from backend.app.db.session import WriteSession
 from backend.app.main import app
@@ -66,6 +67,12 @@ def world(clock) -> World:
             create_user(s, unit, "owner", "owner", OWNER_PW[unit])
             create_user(s, unit, "operator", "op", OP_PIN[unit])
     append_record("B-A", draft(batch_id="B-A", serial_id="BA-0001"), "idem-world-a")
+    rule_set_a = testing.make_active_rule_set("P-A", unit_id="U-A")
+    with WriteSession.begin() as s:
+        s.add(LimitSample(limit_id="LS-A", unit_id="U-A", product_id="P-A", defect_type="stain",
+                          kind="worst_acceptable", image_sha256="a" * 64, score="0.500000",
+                          area_pct="1.500000", model_version="pm-3",
+                          created_at="2026-11-26T09:00:00.000Z"))
     for b in ("B-A", "B-A2", "B-B"):
         testing.set_batch_status(b, "signed")
 
@@ -85,6 +92,7 @@ def world(clock) -> World:
         w.ids.update({
             "unit_id": "U-A", "product_id": "P-A", "batch_id": "B-A", "serial_id": "BA-0001",
             "user_id": "u-a-op", "owner_user_id": "u-a-owner",
+            "rule_set_id": rule_set_a, "defect_type": "stain", "limit_id": "LS-A",
         })
         yield w
     testing.wipe()

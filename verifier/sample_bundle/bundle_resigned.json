@@ -1,4 +1,5 @@
 {
+  "amendments": [],
   "manifest": {
     "batch_id": "B-014",
     "format_version": "1",
@@ -3267,7 +3268,9 @@
     "dispatch": {
       "decision": "hold",
       "reasons": [
-        "defect rate 9.0% above limit 5.0%"
+        "defect rate 9.0% (9 of 100) above limit 5.0%",
+        "2 item(s) flagged by buyer rules for review",
+        "blocking: 1 scan(s) show a different lot card"
       ]
     },
     "fail": 9,
@@ -3365,13 +3368,13 @@
     "algorithm": "ed25519",
     "covers": {
       "lot": "LOT-2026-11-014",
-      "manifest": "db9ad09d5aeb7302fd8f9dcdc62928928c775e7ab9c8b164254aa8b0ec4856b1",
+      "manifest": "903242ac40c1dbf78b33a507adb3eec7e11271ef1e0a03e2fa2d930fb0a1f961",
       "root": "e224ef5a3502cbb53db6f5f73a581ae6cbfe91338d6dbe8850e937c8856f29b0",
       "rules": "cd643f2cfc649dfd0190cfb124733ac7996fa5ca923135eedfbc32c137886cba"
     },
     "fingerprint": "F86B962EE59D9A83",
     "public_key": "2ad370fea26a8063fbb21864d3b2a7cb86f726b54555e2e55c7f4ecba98c24f5",
     "signed_at": "2026-11-26T17:30:00.000Z",
-    "value": "e9ce2d3364d578437262aa6e9a6a7d9788e89a36155cdfd929e40c57b7c4670d0ee779a4000763e01e2b0151d0a6c747c8b71921ad4f5b6b8ee7fb9fbed57505"
+    "value": "4c6353e93a7445e9cefddb583b196d0814c684bed717088e90bc40b1930307a0a6034a7a48e459b154b23a707d65aab8ff7134760398bdff38e5f01608d0920b"
   }
 }

@@ -7,16 +7,24 @@ unit, product and batch rows directly.
 
 from __future__ import annotations
 
+import json
+
 from sqlalchemy import delete, update
 
 from ...db.base import init_db
+from ...config import get_settings
 from ...db.models_core import (
+    Amendment,
     Batch,
     BuyerLink,
+    LimitSample,
     LoginAttempt,
+    OutboxMessage,
     Product,
     RuleSetRow,
     Scan,
+    SignatureRow,
+    SigningKey,
     Unit,
     User,
 )
@@ -63,11 +71,16 @@ def set_batch_status(batch_id: str, status: str) -> None:
 
 
 def wipe() -> None:
-    """Delete every core row (children first). Tests only."""
+    """Delete every core row (children first) and the key files. Tests only."""
     ensure_tables()
     with WriteSession.begin() as s:
-        for model in (BuyerLink, Scan, LoginAttempt, User, Batch, RuleSetRow, Product, Unit):
+        for model in (BuyerLink, Amendment, OutboxMessage, SignatureRow, Scan, LoginAttempt,
+                      SigningKey, User, Batch, RuleSetRow, LimitSample, Product, Unit):
             s.execute(delete(model))
+    keys = get_settings().DATA_DIR / "keys"
+    if keys.exists():
+        for f in keys.glob("*.pem"):
+            f.unlink()
 
 
 DEFAULT_RULES = RuleSet(
@@ -88,7 +101,9 @@ def make_active_rule_set(product_id: str, unit_id: str = TEST_UNIT,
         s.add(RuleSetRow(rule_set_id=rs_id, unit_id=unit_id, product_id=product_id,
                          version=rules.version, status="active",
                          rule_set_json=canonical(dumped).decode("utf-8"),
-                         sha256=canonical_sha256(dumped), created_at=utc_now_ms()))
+                         sha256=canonical_sha256(dumped),
+                         confirmed_json=json.dumps(sorted(r.defect_type for r in rules.rules)),
+                         created_at=utc_now_ms(), activated_at=utc_now_ms()))
     return rs_id
 
 

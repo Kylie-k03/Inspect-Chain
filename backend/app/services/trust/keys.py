@@ -32,10 +32,39 @@ def covers_message(covers: dict[str, Any]) -> bytes:
     return canonical(covers)
 
 
-def verify_signature(public_key_hex: str, covers: dict[str, Any], signature_hex: str) -> bool:
+def verify_bytes(public_key_hex: str, message: bytes, signature_hex: str) -> bool:
     try:
         key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key_hex))
-        key.verify(bytes.fromhex(signature_hex), covers_message(covers))
+        key.verify(bytes.fromhex(signature_hex), message)
         return True
     except (InvalidSignature, ValueError):
         return False
+
+
+def verify_signature(public_key_hex: str, covers: dict[str, Any], signature_hex: str) -> bool:
+    return verify_bytes(public_key_hex, covers_message(covers), signature_hex)
+
+
+# ---- amendments (contract C-040) ------------------------------------------------------------
+
+def amendment_message(amendment_hash: str, batch_root: str, lot: str) -> bytes:
+    """What the owner signs for one amendment: it is bound to the batch root and the lot."""
+    return canonical({"amendment": amendment_hash, "batch_root": batch_root, "lot": lot})
+
+
+def verify_amendments(batch_root: str, lot: str, public_key_hex: str,
+                      amendments: list[dict[str, Any]]) -> tuple[bool, str | None]:
+    """Check an amendment chain: [{record, record_hash, signature}, ...] in order.
+    The first record links to the batch root, each next one to the previous hash."""
+    prev = batch_root
+    for i, a in enumerate(amendments):
+        rec = a["record"]
+        h = hashlib.sha256(canonical(rec)).hexdigest()
+        if h != a["record_hash"]:
+            return False, f"amendment {i} does not match its hash"
+        if rec.get("prev_hash") != prev or rec.get("seq") != i:
+            return False, f"amendment {i} is out of order or not linked to the previous one"
+        if not verify_bytes(public_key_hex, amendment_message(h, batch_root, lot), a["signature"]):
+            return False, f"amendment {i} signature does not verify"
+        prev = h
+    return True, None

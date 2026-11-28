@@ -33,6 +33,12 @@ def apply(
     return resolve("rules", "apply")(rule_set, defect_type, severity_pct, item_defects)
 
 
+def pinned_rule_set(batch_id: str) -> "RuleSet | None":
+    """The rule set the batch pinned at creation, hash-checked. Pass it to apply().
+    PROPOSED addition (contract C-031); P1's decision route needs it."""
+    return resolve("rules", "pinned_rule_set")(batch_id)
+
+
 def dispatch_decision(
     stats: "DispatchStats", limits: "BuyerLimits"
 ) -> "tuple[DispatchDecision, list[str]]":

@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from ..core.errors import DomainError
 from ..core.rbac import Principal, get_or_404
-from ..db.models_core import Batch, Product, RuleSetRow, Scan
+from ..db.models_core import Batch, Product, Scan
 from ..db.session import WriteSession
 from ..schemas.batch import (
     BatchCreate,
@@ -37,6 +37,7 @@ from ..schemas.batch import (
 from ..schemas.common import utc_now_ms
 from ..schemas.rule_set import BuyerLimits
 from . import vision
+from .rules.store import active_rule_set
 from .trust.canonical import canonical
 
 ALLOWED: dict[str, tuple[str, ...]] = {
@@ -45,6 +46,20 @@ ALLOWED: dict[str, tuple[str, ...]] = {
     "signed": ("amended",),
     "amended": (),
 }
+
+# What each role may do with a batch in each status. The UI shows only these buttons; the
+# server enforces the same rules in transition() and the routes (tests/p2/test_hardening.py).
+ACTIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "owner": {"open": ("complete",), "complete": ("reopen", "sign"),
+              "signed": ("amend", "download"), "amended": ("amend", "download")},
+    "operator": {"open": ("scan",), "complete": (), "signed": ("download",),
+                 "amended": ("download",)},
+    "buyer": {"open": (), "complete": (), "signed": ("download",), "amended": ("download",)},
+}
+
+
+def allowed_actions(status: str, role: str) -> list[str]:
+    return list(ACTIONS.get(role, {}).get(status, ()))
 
 
 # ---- helpers ------------------------------------------------------------------------------
@@ -83,11 +98,6 @@ def roi_is_locked(s: Session, product: Product) -> bool:
     has_scan = s.scalar(select(exists().where(
         Scan.batch_id == Batch.batch_id, Batch.product_id == product.product_id)))
     return bool(has_scan)
-
-
-def active_rule_set(s: Session, product_id: str) -> RuleSetRow | None:
-    return s.scalar(select(RuleSetRow).where(RuleSetRow.product_id == product_id,
-                                             RuleSetRow.status == "active"))
 
 
 def product_out(s: Session, p: Product) -> ProductOut:
@@ -158,8 +168,9 @@ def set_capture_config(who: Principal, product_id: str, body: CaptureConfigUpdat
 
 # ---- batches ------------------------------------------------------------------------------
 
-def batch_out(b: Batch) -> BatchOut:
+def batch_out(b: Batch, who: Principal | None = None) -> BatchOut:
     return BatchOut(
+        allowed_actions=allowed_actions(b.status, who.role.value) if who else [],
         batch_id=b.batch_id, product_id=b.product_id, lot_id=b.lot_id, size=b.size,
         status=b.status, record_count=b.record_count, chain_tip=b.chain_tip,
         model_version=b.model_version, threshold_pass=b.threshold_pass,
@@ -204,7 +215,7 @@ def create_batch(who: Principal, body: BatchCreate) -> BatchOut:
         )
         s.add(b)
         s.flush()
-        return batch_out(b)
+        return batch_out(b, who)
 
 
 def complete_batch(who: Principal, batch_id: str) -> BatchOut:
@@ -219,7 +230,7 @@ def complete_batch(who: Principal, batch_id: str) -> BatchOut:
         b.status = "complete"
         b.completed_at = utc_now_ms()
         s.flush()
-        return batch_out(b)
+        return batch_out(b, who)
 
 
 def reopen_batch(who: Principal, batch_id: str) -> BatchOut:
@@ -229,4 +240,4 @@ def reopen_batch(who: Principal, batch_id: str) -> BatchOut:
         b.status = "open"
         b.completed_at = None
         s.flush()
-        return batch_out(b)
+        return batch_out(b, who)

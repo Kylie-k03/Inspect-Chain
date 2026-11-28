@@ -1,10 +1,10 @@
-// Runs tests/p2/golden_vectors.json against verifier/canonical.js.
+// Runs tests/p2/golden_vectors.json against verifier/src/canonical.js.
 // Usage: node verifier/tests/golden_vectors.test.mjs   (exit code 0 = all passed)
 // Also run from pytest (tests/p2/test_chain.py) whenever Node is installed.
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { canonical, sha256Hex, CanonicalError } from "../canonical.js";
+import { canonical, sha256Hex, CanonicalError } from "../src/canonical.js";
 
 const vectorsPath = fileURLToPath(new URL("../../tests/p2/golden_vectors.json", import.meta.url));
 const vectors = JSON.parse(readFileSync(vectorsPath, "utf8"));

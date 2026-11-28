@@ -61,7 +61,9 @@ class Settings(BaseSettings):
 
     HISTORY_BASELINE_BATCHES: int = 12
 
-    SMTP_URL: str = ""
+    SMTP_URL: str = ""  # smtp://user:pass@host:587 (STARTTLS) or smtps://user:pass@host:465
+    SMTP_FROM: str = "inspect-chain@localhost"
+    PUBLIC_BASE_URL: str = "http://localhost:5173"  # where buyer links point
     SARVAM_API_KEY: str = ""
 
     @field_validator("DATA_DIR")

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect Chain Verifier</title>
+<!-- {{GENERATED}} -->
+<style>
+{{STYLE}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Inspect Chain Verifier</h1>
+    <p>Checks a signed inspection bundle entirely in this browser. No account, no server, nothing is uploaded.</p>
+  </header>
+
+  <section class="card">
+    <div id="drop">
+      <p><strong>Drop bundle.json here</strong> or choose it:</p>
+      <input id="file" type="file" accept=".json,application/json">
+    </div>
+    <label for="buyer-root">Root hash from your sign-off message (optional)</label>
+    <input id="buyer-root" type="text" spellcheck="false" autocomplete="off" placeholder="64 hex characters">
+    <label for="buyer-fp">Owner key fingerprint from your sign-off message (optional)</label>
+    <input id="buyer-fp" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. 3F9A 12C0 8B7D 44E1">
+    <button id="recheck" type="button">Check again</button>
+  </section>
+
+  <section id="result" aria-live="polite"></section>
+
+  <footer>
+    <p>"Records Intact" means the records are unchanged since the owner signed them and match the signature.
+    It does not certify the goods. Checks: record hashes, hash chain, owner signature, report manifest,
+    and your own copy of the root hash.</p>
+    <p>Ed25519: the browser's Web Crypto, or the bundled noble-ed25519 2.3.0 (MIT, Paul Miller) where unavailable.</p>
+  </footer>
+</main>
+<script>
+{{SCRIPT}}
+</script>
+</body>
+</html>

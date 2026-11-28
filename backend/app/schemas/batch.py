@@ -117,6 +117,7 @@ class BatchOut(BaseModel):
     created_at: str
     completed_at: str | None
     signed_at: str | None
+    allowed_actions: list[str] = []  # for the caller's role: complete, reopen, sign, amend, download, scan
 
 
 class PendingScansOut(BaseModel):

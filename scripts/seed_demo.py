@@ -31,7 +31,6 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import math
 import random
 import sys
 from collections import Counter
@@ -46,7 +45,9 @@ if str(REPO_ROOT) not in sys.path:
 
 from backend.app.schemas.bundle import Bundle, BundleManifest, SignatureCovers  # noqa: E402
 from backend.app.schemas.common import fmt6  # noqa: E402
-from backend.app.schemas.rule_set import Rule, RuleSet  # noqa: E402
+from backend.app.schemas.rule_set import BuyerLimits, Rule, RuleSet  # noqa: E402
+from backend.app.services.rules.dispatch import dispatch_decision, stats_from_records  # noqa: E402
+from backend.app.services.trust.bundle import shipped_score_summary  # noqa: E402
 from backend.app.schemas.scan_record import ScanRecord  # noqa: E402
 from backend.app.services.trust.canonical import canonical_sha256, sha256_hex  # noqa: E402
 from backend.app.services.trust.hashchain import build_chain, verify  # noqa: E402
@@ -238,10 +239,6 @@ def build_records(rng: random.Random) -> list[dict[str, Any]]:
     return records
 
 
-def _pct(fraction: Decimal) -> str:
-    return f"{(fraction * 100).quantize(Decimal('0.1'))}%"
-
-
 def demo_manifest(records: list[dict[str, Any]], rules_sha: str) -> dict[str, Any]:
     """Seeded stand-in for P3's report.manifest(). Every number is computed from the records."""
     n = len(records)
@@ -251,11 +248,6 @@ def demo_manifest(records: list[dict[str, Any]], rules_sha: str) -> dict[str, An
                  and r["human_override"]["decision"] != r["ai_verdict"]]
     defect_rate = Decimal(final["fail"]) / Decimal(n)
     coverage = Decimal(n) / Decimal(BATCH_SIZE)
-
-    shipped = sorted(Decimal(r["detector_score"]) for r in records if r["final_verdict"] == "pass")
-    mid = len(shipped) // 2
-    median = shipped[mid] if len(shipped) % 2 else (shipped[mid - 1] + shipped[mid]) / 2
-    p95 = shipped[math.ceil(Decimal("0.95") * len(shipped)) - 1]  # nearest rank
 
     image_counts = Counter(r["image_sha256_full"] for r in records)
     flags = [
@@ -268,16 +260,11 @@ def demo_manifest(records: list[dict[str, Any]], rules_sha: str) -> dict[str, An
     ]
     flags = [f for f in flags if f["count"]]
 
-    reasons = []
-    if coverage < Decimal(BUYER_LIMITS["min_coverage"]):
-        decision = "re_inspect"
-        reasons.append(f"coverage {_pct(coverage)} below minimum "
-                       f"{_pct(Decimal(BUYER_LIMITS['min_coverage']))}")
-    else:
-        if defect_rate > Decimal(BUYER_LIMITS["max_defect_rate"]):
-            reasons.append(f"defect rate {_pct(defect_rate)} above limit "
-                           f"{_pct(Decimal(BUYER_LIMITS['max_defect_rate']))}")
-        decision = "hold" if reasons else "ready"
+    # the app's own dispatch logic, so the seeded manifest can never disagree with it
+    stats, _ = stats_from_records(records, BATCH_SIZE, pending=0,
+                                  pinned_model_version=MODEL_VERSION,
+                                  pinned_thresholds=(T_PASS, T_UNSURE))
+    decision, reasons = dispatch_decision(stats, BuyerLimits(**BUYER_LIMITS))
 
     return {
         "seeded": True,
@@ -304,7 +291,7 @@ def demo_manifest(records: list[dict[str, Any]], rules_sha: str) -> dict[str, An
         "buyer_limits": BUYER_LIMITS,
         "dispatch": {"decision": decision, "reasons": reasons},
         "flags": flags,
-        "shipped_scores": {"count": len(shipped), "median": fmt6(median), "p95": fmt6(p95)},
+        "shipped_scores": shipped_score_summary(records),
     }
 
 
@@ -398,17 +385,32 @@ def load_into_db(bundle: dict[str, Any]) -> None:
     from sqlalchemy import delete
 
     from backend.app.db.base import init_db
-    from backend.app.db.models_core import Batch, BuyerLink, Product, RuleSetRow, Scan, Unit
+    from backend.app.db.models_core import (
+        Amendment,
+        Batch,
+        BuyerLink,
+        OutboxMessage,
+        Product,
+        RuleSetRow,
+        Scan,
+        SignatureRow,
+        SigningKey,
+        Unit,
+    )
     from backend.app.db.seed import get_or_create_user
     from backend.app.db.session import WriteSession, engine
     from backend.app.services.trust.canonical import canonical
+    from backend.app.services.trust.signing import key_path, store_key
 
     init_db(engine)
     sig = bundle["signature"]
     m = bundle["report_manifest"]
     rules_json = canonical(RULE_SET.model_dump(mode="json")).decode("utf-8")
+    if not key_path(SEED_UNIT).exists():  # the demo key, so new U-01 batches share the fingerprint
+        store_key(SEED_UNIT, demo_private_key(OWNER_KEY_LABEL), DEMO_OWNER_PASSWORD)
     with WriteSession.begin() as s:
-        s.execute(delete(BuyerLink).where(BuyerLink.batch_id == BATCH_ID))
+        for model in (BuyerLink, Amendment, OutboxMessage, SignatureRow):
+            s.execute(delete(model).where(model.batch_id == BATCH_ID))
         s.execute(delete(Scan).where(Scan.batch_id == BATCH_ID))
         s.execute(delete(Batch).where(Batch.batch_id == BATCH_ID))
         s.execute(delete(RuleSetRow).where(RuleSetRow.rule_set_id == SEED_RULE_SET_ID))
@@ -425,12 +427,18 @@ def load_into_db(bundle: dict[str, Any]) -> None:
             s.flush()
         s.add(RuleSetRow(rule_set_id=SEED_RULE_SET_ID, unit_id=SEED_UNIT, product_id=PRODUCT_ID,
                          version=RULE_SET.version, status="active", rule_set_json=rules_json,
-                         sha256=m["rules_sha256"], created_at=ts(START)))
+                         sha256=m["rules_sha256"],
+                         confirmed_json=json.dumps(sorted(r.defect_type for r in RULE_SET.rules)),
+                         created_at=ts(START), activated_at=ts(START)))
         s.flush()
         # Demo logins. Operator user ids match the operator_id values in the records.
-        get_or_create_user(s, SEED_UNIT, "owner", DEMO_OWNER_NAME, DEMO_OWNER_PASSWORD)
+        owner = get_or_create_user(s, SEED_UNIT, "owner", DEMO_OWNER_NAME, DEMO_OWNER_PASSWORD)
         for op in PLANS:
             get_or_create_user(s, SEED_UNIT, "operator", op, DEMO_OPERATOR_PIN, user_id=op)
+        if s.get(SigningKey, SEED_UNIT) is None:
+            s.add(SigningKey(unit_id=SEED_UNIT, owner_user_id=owner.user_id,
+                             public_key=sig["public_key"], fingerprint=sig["fingerprint"],
+                             created_at=ts(START)))
         s.add(Batch(
             batch_id=BATCH_ID, unit_id=SEED_UNIT, product_id=PRODUCT_ID, lot_id=LOT_ID,
             size=BATCH_SIZE, status="signed", chain_tip=sig["covers"]["root"],
@@ -442,6 +450,11 @@ def load_into_db(bundle: dict[str, Any]) -> None:
             created_at=ts(START), completed_at=SIGNED_AT, signed_at=SIGNED_AT,
         ))
         s.flush()
+        s.add(SignatureRow(batch_id=BATCH_ID, unit_id=SEED_UNIT, public_key=sig["public_key"],
+                           fingerprint=sig["fingerprint"], value=sig["value"],
+                           covers_json=canonical(sig["covers"]).decode("utf-8"),
+                           manifest_json=canonical(m).decode("utf-8"), signed_by=owner.user_id,
+                           signed_at=sig["signed_at"]))
         for seq, r in enumerate(bundle["records"]):
             text = canonical(r)
             draft = {k: v for k, v in r.items() if k not in ("timestamp", "prev_record_hash")}

@@ -4,6 +4,6 @@
   "type": "module",
   "description": "Static verifier. No build step and no dependencies; this file only tells Node 20 that .js files are ES modules.",
   "scripts": {
-    "test": "node tests/golden_vectors.test.mjs"
+    "test": "node tests/golden_vectors.test.mjs && node tests/verify.test.mjs"
   }
 }

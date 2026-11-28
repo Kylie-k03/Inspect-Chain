@@ -56,10 +56,24 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_credentials=False,  # bearer tokens, no cookies
+        allow_methods=["GET", "POST", "PUT"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["Content-Disposition", "Retry-After", "X-Demo-Mode"],
     )
+
+    @app.middleware("http")
+    async def _hardening_headers(request: Request, call_next):
+        response = await call_next(request)
+        h = response.headers
+        h.setdefault("X-Content-Type-Options", "nosniff")
+        h.setdefault("Referrer-Policy", "no-referrer")
+        h.setdefault("X-Frame-Options", "DENY")
+        # never let a browser or proxy show a stale batch status (e.g. after sign-off)
+        h.setdefault("Cache-Control", "no-store")
+        if settings.DEMO_MODE:
+            h["X-Demo-Mode"] = "true"
+        return response
 
     @app.exception_handler(DomainError)
     async def _domain_error(_: Request, exc: DomainError) -> JSONResponse:

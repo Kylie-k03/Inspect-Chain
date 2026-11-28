@@ -26,7 +26,8 @@ PUBLIC = {("GET", "/health"), ("POST", "/auth/login")}
 # unit A's identifiers, filled from the `world` fixture (tests/p2/conftest.py)
 PATH_VALUES = {
     "batch_id": "batch_id", "serial_id": "serial_id", "jti": "jti", "user_id": "user_id",
-    "product_id": "product_id", "unit_id": "unit_id",
+    "product_id": "product_id", "unit_id": "unit_id", "rule_set_id": "rule_set_id",
+    "defect_type": "defect_type", "limit_id": "limit_id",
 }
 # body fields: unit A's ids for id fields, harmless values for everything else
 BODY_VALUES = {
@@ -38,6 +39,11 @@ BODY_VALUES = {
     "lot_id": ("value", "LOT-PROBE"), "size": ("value", 10),
     "x": ("value", 0), "y": ("value", 0), "w": ("value", 10), "h": ("value", 10),
     "ref_width": ("value", 100), "ref_height": ("value", 100),
+    "password": ("value", "probe-password"), "buyer_email": ("value", "probe@example.com"),
+    "kind": ("value", "note"), "details": ("value", {}),
+    "provenance": ("value", "buyer"), "source_text": ("value", "probe spec"),
+    "rules": ("value", [{"defect_type": "stain", "action": "reject",
+                         "max_area_pct": "2.000000"}]),
 }
 CALLERS = ["B_owner", "B_operator", "B_buyer"]
 PARAM = re.compile(r"{(\w+)(?::[^}]*)?}")
@@ -88,7 +94,7 @@ def _body(route: APIRoute, ids: dict[str, str]) -> dict | None:
 
 def _a_markers(ids: dict[str, str]) -> list[str]:
     return [ids[k] for k in ("batch_id", "serial_id", "jti", "user_id", "owner_user_id",
-                             "product_id", "unit_id")]
+                             "product_id", "unit_id", "rule_set_id", "limit_id")]
 
 
 def test_the_route_list_is_not_empty():
@@ -109,8 +115,8 @@ def test_other_units_ids_never_leak(world, method, route):
         assert r.status_code != 401, where  # the token itself is valid
         if has_params:
             assert r.status_code in (403, 404, 422), where
-        if r.status_code == 403:
-            assert r.json()["error"]["code"] == "FORBIDDEN", where
+        if r.status_code == 403:  # wrong role, or a wrong re-entered password: neither reveals data
+            assert r.json()["error"]["code"] in ("FORBIDDEN", "REAUTH_FAILED"), where
         if 200 <= r.status_code < 300:
             leaked = [m for m in markers if m in r.text]
             assert not leaked, f"{where}\nleaked unit A identifiers: {leaked}"

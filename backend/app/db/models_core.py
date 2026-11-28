@@ -2,7 +2,8 @@
 
 Task 3 adds units, products (minimal), batches and scans. Task 4 adds users, login attempts
 and buyer links. Task 5 adds the product ROI and capture config, batch pinning and the
-rule_sets table. Task 6 adds the rules API, Task 8 signatures. create_all only creates missing tables: after a column is added here, delete the
+rule_sets table. Task 6 adds rule-set confirmations and limit samples. Task 8 adds signing
+keys, signatures, the outbox and amendments. create_all only creates missing tables: after a column is added here, delete the
 dev database file (data/inspect_chain.db) and re-seed.
 
 Hashed numbers (scores, thresholds, percentages) are TEXT columns with six-decimal strings.
@@ -131,8 +132,37 @@ class RuleSetRow(Base):
     product_id: Mapped[str] = mapped_column(ForeignKey("products.product_id"), index=True)
     version: Mapped[str] = mapped_column(String(32))
     status: Mapped[str] = mapped_column(String(16), default="draft")
-    rule_set_json: Mapped[str] = mapped_column(Text)  # canonical RuleSet
+    rule_set_json: Mapped[str] = mapped_column(Text)  # canonical RuleSet, never edited
     sha256: Mapped[str] = mapped_column(String(64))  # sha256(canonical(RuleSet))
+    # Owner confirmations: JSON list of defect types. Workflow state, NOT part of the hash.
+    confirmed_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[str] = mapped_column(String(24))
+    activated_at: Mapped[str | None] = mapped_column(String(24))
+
+
+LIMIT_SAMPLE_KINDS = ("worst_acceptable", "least_unacceptable")
+
+
+class LimitSample(Base):
+    """A physical boundary item for one defect type, scored by the detector. The latest upload per
+    (product, defect type, kind) replaces the previous one. It is stale when the product's
+    current model_version differs from the one it was scored with."""
+
+    __tablename__ = "limit_samples"
+    __table_args__ = (
+        UniqueConstraint("product_id", "defect_type", "kind", name="uq_limit_samples_slot"),
+        CheckConstraint(f"kind IN {LIMIT_SAMPLE_KINDS}", name="kind"),
+    )
+
+    limit_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.product_id"), index=True)
+    defect_type: Mapped[str] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(24))
+    image_sha256: Mapped[str] = mapped_column(String(64))
+    score: Mapped[str] = mapped_column(Text)  # six-decimal string
+    area_pct: Mapped[str] = mapped_column(Text)  # % of ROI, six-decimal string
+    model_version: Mapped[str] = mapped_column(String(128))
     created_at: Mapped[str] = mapped_column(String(24))
 
 
@@ -171,6 +201,79 @@ class Batch(Base):
     created_at: Mapped[str] = mapped_column(String(24))
     completed_at: Mapped[str | None] = mapped_column(String(24))
     signed_at: Mapped[str | None] = mapped_column(String(24))
+
+
+class SigningKey(Base):
+    """The unit's Ed25519 signing key (one per unit, so the fingerprint stays the same across
+    batches). The private key lives in <DATA_DIR>/keys/<unit_id>.pem, encrypted with the
+    password of the owner who created it; only the public half is stored here."""
+
+    __tablename__ = "signing_keys"
+
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), primary_key=True)
+    owner_user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"))
+    public_key: Mapped[str] = mapped_column(String(64))  # raw 32 bytes, hex
+    fingerprint: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[str] = mapped_column(String(24))
+
+
+class SignatureRow(Base):
+    """The owner's signature over a batch. manifest_json is the exact report manifest that was
+    hashed into covers.manifest, so the bundle can ship it unchanged."""
+
+    __tablename__ = "signatures"
+
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.batch_id"), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    algorithm: Mapped[str] = mapped_column(String(16), default="ed25519")
+    public_key: Mapped[str] = mapped_column(String(64))
+    fingerprint: Mapped[str] = mapped_column(String(16))
+    value: Mapped[str] = mapped_column(String(128))  # raw 64-byte signature, hex
+    covers_json: Mapped[str] = mapped_column(Text)  # canonical SignatureCovers
+    manifest_json: Mapped[str] = mapped_column(Text)  # canonical report manifest
+    signed_by: Mapped[str] = mapped_column(String(64))
+    signed_at: Mapped[str] = mapped_column(String(24))
+
+
+OUTBOX_STATUSES = ("queued", "sent", "failed", "not_configured", "no_recipient")
+
+
+class OutboxMessage(Base):
+    """Messages to buyers. Written in the signing transaction, sent after commit, retried on
+    demand. A failed send never touches the signature."""
+
+    __tablename__ = "outbox"
+    __table_args__ = (CheckConstraint(f"status IN {OUTBOX_STATUSES}", name="status"),)
+
+    message_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.batch_id"), index=True)
+    to_address: Mapped[str | None] = mapped_column(String(320))
+    subject: Mapped[str] = mapped_column(String(300))
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="queued")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(String(24))
+    sent_at: Mapped[str | None] = mapped_column(String(24))
+
+
+class Amendment(Base):
+    """A labelled, signed change after sign-off. Amendments form their own small chain that
+    starts at the batch root; the signed records are never edited."""
+
+    __tablename__ = "amendments"
+    __table_args__ = (UniqueConstraint("batch_id", "seq", name="uq_amendments_batch_seq"),)
+
+    amendment_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.batch_id"), index=True)
+    seq: Mapped[int] = mapped_column(Integer)
+    record_json: Mapped[str] = mapped_column(Text)  # canonical amendment record (hashed)
+    record_hash: Mapped[str] = mapped_column(String(64))
+    signature: Mapped[str] = mapped_column(String(128))  # over canonical({amendment, batch_root, lot})
+    fingerprint: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[str] = mapped_column(String(24))
 
 
 class Scan(Base):

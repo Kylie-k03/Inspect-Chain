@@ -52,13 +52,26 @@ def test_unknown_type_is_flagged_never_accepted(rules):
     assert r.action == "flag" and r.reason == "NO_RULE_FOR_TYPE"
 
 
+def test_rule_with_no_limits_always_triggers(rules):
+    r = rules.apply(RULES, "tear", "0.000000", [])
+    if r.reason == "STUB":
+        pytest.skip("the stub accepts every known type")
+    assert r.action == "reject" and r.rule_id == "R-tear-v3"
+
+
 def test_missing_rule_set_raises(rules):
     with pytest.raises(DomainError) as e:
         rules.apply(None, "stain", "1.000000", [])
     assert e.value.code.value == "RULESET_MISSING"
 
 
+def _needs_dispatch(rules):
+    if not hasattr(rules, "dispatch_decision"):
+        pytest.skip("dispatch_decision ships in P2 Task 7")
+
+
 def test_dispatch_returns_decision_and_reasons(rules):
+    _needs_dispatch(rules)
     stats = DispatchStats(batch_size=100, scanned=100, final_fail=2, unresolved_unsure=0,
                           flagged=0)
     decision, reasons = rules.dispatch_decision(stats, LIMITS)
@@ -67,6 +80,7 @@ def test_dispatch_returns_decision_and_reasons(rules):
 
 
 def test_dispatch_empty_batch_raises(rules):
+    _needs_dispatch(rules)
     stats = DispatchStats(batch_size=0, scanned=0, final_fail=0, unresolved_unsure=0, flagged=0)
     with pytest.raises(DomainError) as e:
         rules.dispatch_decision(stats, LIMITS)
