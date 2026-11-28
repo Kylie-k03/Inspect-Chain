@@ -1,0 +1,21 @@
+{
+  "bundle.json": {
+    "expect": "all checks pass",
+    "root": "afd8cc71177a37cbfcb2ef8a1935f002d9989ade4775d3b6a1209bdd96229df5"
+  },
+  "bundle_resigned.json": {
+    "expect": "hashes, chain and signature pass, but root and key fingerprint differ from the buyer-held copy",
+    "fingerprint": "F86B962EE59D9A83",
+    "root": "e224ef5a3502cbb53db6f5f73a581ae6cbfe91338d6dbe8850e937c8856f29b0"
+  },
+  "bundle_tampered.json": {
+    "edit": "final_verdict fail -> pass",
+    "expect": "chain check fails at the edited record",
+    "failed_check": "chain",
+    "failed_index": 42,
+    "serial_id": "B014-0043"
+  },
+  "buyer_held_root": "afd8cc71177a37cbfcb2ef8a1935f002d9989ade4775d3b6a1209bdd96229df5",
+  "owner_fingerprint": "B4789E9C48E73079",
+  "seeded": true
+}

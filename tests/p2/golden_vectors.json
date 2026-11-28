@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "about": "Canonical JSON test vectors. Python and the JS verifier must match every canonical string and sha256, and refuse every reject case.",
+  "accept": [
+    {
+      "name": "empty_object",
+      "input": {},
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "empty_array",
+      "input": [],
+      "canonical": "[]",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "name": "null",
+      "input": null,
+      "canonical": "null",
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "name": "true",
+      "input": true,
+      "canonical": "true",
+      "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "name": "false",
+      "input": false,
+      "canonical": "false",
+      "sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "name": "zero",
+      "input": 0,
+      "canonical": "0",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "name": "empty_string",
+      "input": "",
+      "canonical": "\"\"",
+      "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+    },
+    {
+      "name": "key_order_ascii",
+      "input": {
+        "b": 1,
+        "a": 2,
+        "_": 3,
+        "A": 4,
+        "aa": 5,
+        "a_b": 6,
+        "": 7
+      },
+      "canonical": "{\"\":7,\"A\":4,\"_\":3,\"a\":2,\"a_b\":6,\"aa\":5,\"b\":1}",
+      "sha256": "0108f10ed68a49baf85ef4b8d9a4dedeacda34cf1b8db1fb1458ae11460222eb"
+    },
+    {
+      "name": "number_like_keys",
+      "input": {
+        "10": "ten",
+        "9": "nine",
+        "a": "a",
+        "1": "one",
+        "-1": "minus"
+      },
+      "canonical": "{\"-1\":\"minus\",\"1\":\"one\",\"10\":\"ten\",\"9\":\"nine\",\"a\":\"a\"}",
+      "sha256": "12d3574290e6a2e368fd7e1eba12319a47a5ae3b14522ba9bebb664e18303572"
+    },
+    {
+      "name": "proto_key",
+      "input": {
+        "__proto__": {
+          "x": 1
+        },
+        "constructor": "c",
+        "toString": "t"
+      },
+      "canonical": "{\"__proto__\":{\"x\":1},\"constructor\":\"c\",\"toString\":\"t\"}",
+      "sha256": "1768ce16ea319df829879c413a6ae62de079f7b91b1324f99d3315c03e4dc66a"
+    },
+    {
+      "name": "nested",
+      "input": {
+        "z": {
+          "y": [
+            1,
+            {
+              "b": null,
+              "a": []
+            }
+          ]
+        },
+        "a": {},
+        "m": [
+          [],
+          [
+            []
+          ],
+          {}
+        ]
+      },
+      "canonical": "{\"a\":{},\"m\":[[],[[]],{}],\"z\":{\"y\":[1,{\"a\":[],\"b\":null}]}}",
+      "sha256": "a22d5a818b018a494a5a995fe02f9a8fa510a41edb69554efb09ffc2b3999927"
+    },
+    {
+      "name": "integers",
+      "input": [
+        0,
+        -1,
+        1,
+        123456789,
+        9007199254740991,
+        -9007199254740991
+      ],
+      "canonical": "[0,-1,1,123456789,9007199254740991,-9007199254740991]",
+      "sha256": "dcc87f992b20873c5d0eec6d18b53818355db24507cb9bd786f6cbb929d1343e"
+    },
+    {
+      "name": "booleans_and_null_in_list",
+      "input": [
+        true,
+        false,
+        null,
+        "null",
+        "true"
+      ],
+      "canonical": "[true,false,null,\"null\",\"true\"]",
+      "sha256": "af7174e2c6cec80891a45ef37efce48507f1291d76228cf02e797e1a760f45df"
+    },
+    {
+      "name": "six_decimal_strings",
+      "input": {
+        "score": "0.312500",
+        "pct": "100.000000",
+        "zero": "0.000000"
+      },
+      "canonical": "{\"pct\":\"100.000000\",\"score\":\"0.312500\",\"zero\":\"0.000000\"}",
+      "sha256": "3fa7c745fe30ca1d73945508d1bba47436c865f500b33cc58ff98711722a579e"
+    },
+    {
+      "name": "hindi",
+      "input": {
+        "label": "निरीक्षण"
+      },
+      "canonical": "{\"label\":\"निरीक्षण\"}",
+      "sha256": "d5f1fd67fa8de7500c66b79ca36e4a5ca03f107ce0816a6a35414a2442b091f1"
+    },
+    {
+      "name": "kannada",
+      "input": {
+        "label": "ತಪಾಸಣೆ"
+      },
+      "canonical": "{\"label\":\"ತಪಾಸಣೆ\"}",
+      "sha256": "a5cb227d61d20da5ab6981d2ec9727153829c2a53549c57ef67b58970f13ff1b"
+    },
+    {
+      "name": "emoji_astral",
+      "input": {
+        "box": "📦",
+        "mix": "a📦b"
+      },
+      "canonical": "{\"box\":\"📦\",\"mix\":\"a📦b\"}",
+      "sha256": "5386a506b8ad6ec7461082ff0215f05774458e1a9bb7d02072cb4288005d4c5d"
+    },
+    {
+      "name": "latin_nfc",
+      "input": {
+        "name": "Café Müller"
+      },
+      "canonical": "{\"name\":\"Café Müller\"}",
+      "sha256": "4d13dfa11b624858ff851300c6ecd853a3144f6e7a15e52d65f2ebd7ab7d36d0"
+    },
+    {
+      "name": "escapes",
+      "input": {
+        "s": "quote\" backslash\\ slash/ nl\n tab\t cr\r bs\b ff\f"
+      },
+      "canonical": "{\"s\":\"quote\\\" backslash\\\\ slash/ nl\\n tab\\t cr\\r bs\\b ff\\f\"}",
+      "sha256": "ade8e4301675df819b31fc5698a30a4861ea673d2f1eb47ec8d2ff54d1d6d420"
+    },
+    {
+      "name": "control_chars",
+      "input": {
+        "s": "\u0000\u0001\u001f"
+      },
+      "canonical": "{\"s\":\"\\u0000\\u0001\\u001f\"}",
+      "sha256": "5e4e783dcdc3498e5b1352bee46a94b8f06fff40d456c46f950d40765d7b79ba"
+    },
+    {
+      "name": "separators_inside_strings",
+      "input": {
+        "a": "x,y:z{}[]",
+        "b": " spaced \"out\" "
+      },
+      "canonical": "{\"a\":\"x,y:z{}[]\",\"b\":\" spaced \\\"out\\\" \"}",
+      "sha256": "ef0f5d0f1ec6f9b830273b3501de31f0606db85b91eb4f17a1df26eb0c3239f9"
+    },
+    {
+      "name": "html_and_line_separators",
+      "input": {
+        "s": "</script>&<>'",
+        "ls": "  "
+      },
+      "canonical": "{\"ls\":\"  \",\"s\":\"</script>&<>'\"}",
+      "sha256": "b8f8b6589de28ff88a1906962dae30d65e20a62f9414ece395a5d765a508377f"
+    },
+    {
+      "name": "deep",
+      "input": [
+        [
+          [
+            [
+              [
+                {
+                  "k": [
+                    [
+                      []
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        ]
+      ],
+      "canonical": "[[[[[{\"k\":[[[]]]}]]]]]",
+      "sha256": "31e76191c6373a9c2ce304f62cedd162bfe4d534d0b72a0e19d6dfd0e17c32e4"
+    },
+    {
+      "name": "scan_record",
+      "input": {
+        "serial_id": "B014-0057",
+        "batch_id": "B-014",
+        "operator_id": "op3",
+        "timestamp": "2026-11-26T09:14:03.120Z",
+        "image_sha256_full": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "image_sha256_inference_input": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "detector_score": "0.312500",
+        "threshold_pass": "0.410000",
+        "threshold_unsure": "0.550000",
+        "model_version": "pm-3",
+        "ai_verdict": "pass",
+        "human_override": null,
+        "second_opinion": null,
+        "defect_type": null,
+        "severity_pct": "0.000000",
+        "rule_id": null,
+        "rule_result": null,
+        "lighting_score": "0.820000",
+        "glare_masked_pct": "1.400000",
+        "gate_results": {
+          "sharpness": "pass"
+        },
+        "lot_card_match": true,
+        "camera_id": "cam-laptop-1",
+        "final_verdict": "pass",
+        "prev_record_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "canonical": "{\"ai_verdict\":\"pass\",\"batch_id\":\"B-014\",\"camera_id\":\"cam-laptop-1\",\"defect_type\":null,\"detector_score\":\"0.312500\",\"final_verdict\":\"pass\",\"gate_results\":{\"sharpness\":\"pass\"},\"glare_masked_pct\":\"1.400000\",\"human_override\":null,\"image_sha256_full\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"image_sha256_inference_input\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"lighting_score\":\"0.820000\",\"lot_card_match\":true,\"model_version\":\"pm-3\",\"operator_id\":\"op3\",\"prev_record_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"rule_id\":null,\"rule_result\":null,\"second_opinion\":null,\"serial_id\":\"B014-0057\",\"severity_pct\":\"0.000000\",\"threshold_pass\":\"0.410000\",\"threshold_unsure\":\"0.550000\",\"timestamp\":\"2026-11-26T09:14:03.120Z\"}",
+      "sha256": "12d537ac637fae5b6bd5ea0a0fd062f759dc63c5d1145db9555bae38998741d7"
+    }
+  ],
+  "reject": [
+    {
+      "name": "float",
+      "json": "{\"score\": 0.3125}",
+      "why": "floats are not allowed"
+    },
+    {
+      "name": "float_integral",
+      "json": "{\"score\": 1.0}",
+      "why": "floats are not allowed",
+      "js_skip": true
+    },
+    {
+      "name": "exponent",
+      "json": "{\"n\": 1e3}",
+      "why": "floats are not allowed",
+      "js_skip": true
+    },
+    {
+      "name": "int_2_pow_53",
+      "json": "{\"n\": 9007199254740992}",
+      "why": "beyond 2^53 - 1"
+    },
+    {
+      "name": "int_too_big",
+      "json": "{\"n\": 9007199254740993}",
+      "why": "beyond 2^53 - 1"
+    },
+    {
+      "name": "nfd_string",
+      "json": "{\"s\": \"e\\u0301\"}",
+      "why": "not NFC"
+    },
+    {
+      "name": "non_ascii_key",
+      "json": "{\"caf\\u00e9\": 1}",
+      "why": "keys must be ASCII"
+    },
+    {
+      "name": "lone_surrogate",
+      "json": "{\"s\": \"\\ud800\"}",
+      "why": "lone surrogate"
+    },
+    {
+      "name": "nan",
+      "json": "{\"n\": NaN}",
+      "why": "NaN (not valid JSON)"
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+"""Test and seeding helpers for the real trust service. Owner: P2.
+
+Used by tests/contract (the contract_* hooks) and by tests. Not called by the app. Batch
+creation with pinned versions arrives in Task 5; until then these helpers create the minimal
+unit, product and batch rows directly.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import delete, update
+
+from ...db.base import init_db
+from ...db.models_core import (
+    Batch,
+    BuyerLink,
+    LoginAttempt,
+    Product,
+    RuleSetRow,
+    Scan,
+    Unit,
+    User,
+)
+from ...db.session import WriteSession, engine
+from ...schemas.common import utc_now_ms
+from ...schemas.rule_set import Rule, RuleSet
+from .canonical import canonical, canonical_sha256
+
+TEST_UNIT = "U-TEST"
+TEST_PRODUCT = "P-TEST"
+
+
+def ensure_tables() -> None:
+    init_db(engine)
+
+
+def make_open_batch(batch_id: str, unit_id: str = TEST_UNIT, product_id: str = TEST_PRODUCT,
+                    size: int = 100, lot_id: str | None = None) -> None:
+    """Create (or reopen) a batch with its unit and product. Idempotent."""
+    ensure_tables()
+    now = utc_now_ms()
+    with WriteSession.begin() as s:
+        if s.get(Unit, unit_id) is None:
+            s.add(Unit(unit_id=unit_id, name=f"Unit {unit_id}", created_at=now))
+            s.flush()
+        if s.get(Product, product_id) is None:
+            s.add(Product(product_id=product_id, unit_id=unit_id, name=f"Product {product_id}",
+                          created_at=now))
+            s.flush()
+        batch = s.get(Batch, batch_id)
+        if batch is None:
+            s.add(Batch(batch_id=batch_id, unit_id=unit_id, product_id=product_id,
+                        lot_id=lot_id or f"LOT-{batch_id}", size=size, status="open",
+                        record_count=0, model_version="pm-test", threshold_pass="0.410000",
+                        threshold_unsure="0.550000", threshold_status="provisional",
+                        created_at=now))
+        else:
+            batch.status = "open"
+
+
+def set_batch_status(batch_id: str, status: str) -> None:
+    with WriteSession.begin() as s:
+        s.get(Batch, batch_id).status = status
+
+
+def wipe() -> None:
+    """Delete every core row (children first). Tests only."""
+    ensure_tables()
+    with WriteSession.begin() as s:
+        for model in (BuyerLink, Scan, LoginAttempt, User, Batch, RuleSetRow, Product, Unit):
+            s.execute(delete(model))
+
+
+DEFAULT_RULES = RuleSet(
+    version="v1", provenance="buyer", source_sha256="0" * 64,
+    rules=[Rule(defect_type="stain", action="reject", max_area_pct="2.000000", max_count=None,
+                source="buyer")],
+)
+
+
+def make_active_rule_set(product_id: str, unit_id: str = TEST_UNIT,
+                         rules: RuleSet = DEFAULT_RULES) -> str:
+    """Insert an ACTIVE rule set for a product (Task 6 adds the real rules API). Returns its id."""
+    rs_id = f"RS-{product_id}-{rules.version}"
+    dumped = rules.model_dump(mode="json")
+    with WriteSession.begin() as s:
+        s.execute(update(RuleSetRow).where(RuleSetRow.product_id == product_id,
+                                           RuleSetRow.status == "active").values(status="retired"))
+        s.add(RuleSetRow(rule_set_id=rs_id, unit_id=unit_id, product_id=product_id,
+                         version=rules.version, status="active",
+                         rule_set_json=canonical(dumped).decode("utf-8"),
+                         sha256=canonical_sha256(dumped), created_at=utc_now_ms()))
+    return rs_id
+
+
+# ---- contract test hooks (same names as in stub.py) -------------------------------------
+
+def contract_reset() -> None:
+    wipe()
+
+
+def contract_open_batch(batch_id: str) -> None:
+    make_open_batch(batch_id)
+
+
+def contract_lock_batch(batch_id: str) -> None:
+    set_batch_status(batch_id, "signed")

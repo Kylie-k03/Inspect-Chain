@@ -1,0 +1,209 @@
+"""Core tables. Owner: P2.
+
+Task 3 adds units, products (minimal), batches and scans. Task 4 adds users, login attempts
+and buyer links. Task 5 adds the product ROI and capture config, batch pinning and the
+rule_sets table. Task 6 adds the rules API, Task 8 signatures. create_all only creates missing tables: after a column is added here, delete the
+dev database file (data/inspect_chain.db) and re-seed.
+
+Hashed numbers (scores, thresholds, percentages) are TEXT columns with six-decimal strings.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .base import Base
+
+BATCH_STATUSES = ("open", "complete", "signed", "amended")
+
+
+class Unit(Base):
+    """Tenant root. Every other row carries unit_id."""
+
+    __tablename__ = "units"
+
+    unit_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    owner_key_fingerprint: Mapped[str | None] = mapped_column(String(16))
+    created_at: Mapped[str] = mapped_column(String(24))
+
+
+USER_ROLES = ("owner", "operator")
+
+
+class User(Base):
+    """Owners log in with a password, operators with a PIN. Buyers are not users: they get a
+    batch-bound magic link (BuyerLink). Names are unique within a unit."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("unit_id", "name", name="uq_users_unit_name"),
+        CheckConstraint(f"role IN {USER_ROLES}", name="role"),
+    )
+
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    role: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(100))
+    secret_hash: Mapped[str] = mapped_column(Text)  # Argon2 of the password (owner) or PIN
+    active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[str] = mapped_column(String(24))
+
+
+class LoginAttempt(Base):
+    """Every login attempt, for lockout (per unit+name and per client address)."""
+
+    __tablename__ = "login_attempts"
+    __table_args__ = (
+        Index("ix_login_attempts_who", "unit_id", "name", "at"),
+        Index("ix_login_attempts_ip", "ip", "at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    unit_id: Mapped[str] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(100))
+    ip: Mapped[str] = mapped_column(String(64))
+    at: Mapped[int] = mapped_column(Integer)  # epoch seconds
+    success: Mapped[bool] = mapped_column(default=False)
+
+
+class BuyerLink(Base):
+    """A magic link for one buyer and ONE batch. The token's jti must exist here and not be
+    revoked, so the owner can withdraw a link before it expires."""
+
+    __tablename__ = "buyer_links"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.batch_id"), index=True)
+    buyer_label: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.user_id"))
+    created_at: Mapped[str] = mapped_column(String(24))
+    expires_at: Mapped[int] = mapped_column(Integer)  # epoch seconds
+    revoked: Mapped[bool] = mapped_column(default=False)
+
+
+class Product(Base):
+    """Product profile. The ROI stays editable until the product's first scan (or an explicit
+    lock); after that severity percentages would change meaning, so edits are refused."""
+
+    __tablename__ = "products"
+
+    product_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    roi_json: Mapped[str | None] = mapped_column(Text)  # canonical RoiTemplate
+    roi_locked: Mapped[bool] = mapped_column(default=False)  # explicit lock by the owner
+    glare_baseline_pct: Mapped[str | None] = mapped_column(Text)
+    detection_limit_pct: Mapped[str | None] = mapped_column(Text)
+    capture_config_json: Mapped[str | None] = mapped_column(Text)  # keys defined by P1
+    camera_profile_json: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(String(24))
+
+
+RULE_SET_STATUSES = ("draft", "active", "retired")
+
+
+class RuleSetRow(Base):
+    """A versioned, hashed buyer rule set. At most one is active per product. Task 6 adds the
+    rules API and per-rule owner confirmation; batches pin the active one at creation."""
+
+    __tablename__ = "rule_sets"
+    __table_args__ = (
+        UniqueConstraint("product_id", "version", name="uq_rule_sets_product_version"),
+        CheckConstraint(f"status IN {RULE_SET_STATUSES}", name="status"),
+        Index("uq_rule_sets_one_active", "product_id", unique=True,
+              sqlite_where=text("status = 'active'")),
+    )
+
+    rule_set_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.product_id"), index=True)
+    version: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    rule_set_json: Mapped[str] = mapped_column(Text)  # canonical RuleSet
+    sha256: Mapped[str] = mapped_column(String(64))  # sha256(canonical(RuleSet))
+    created_at: Mapped[str] = mapped_column(String(24))
+
+
+class Batch(Base):
+    """A batch pins its rule set, model version and thresholds at creation (Task 5).
+    chain_tip is the hash of the last appended record (None while empty)."""
+
+    __tablename__ = "batches"
+    __table_args__ = (
+        CheckConstraint(f"status IN {BATCH_STATUSES}", name="status"),
+        CheckConstraint("size >= 0", name="size_non_negative"),
+    )
+
+    batch_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.product_id"), index=True)
+    lot_id: Mapped[str] = mapped_column(String(100))
+    size: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="open")
+
+    chain_tip: Mapped[str | None] = mapped_column(String(64))
+    record_count: Mapped[int] = mapped_column(Integer, default=0)
+
+    # Pinned at creation: copies, never references. TEXT, never REAL.
+    model_version: Mapped[str | None] = mapped_column(String(128))
+    threshold_pass: Mapped[str | None] = mapped_column(Text)
+    threshold_unsure: Mapped[str | None] = mapped_column(Text)
+    threshold_status: Mapped[str | None] = mapped_column(String(16))
+    rule_set_id: Mapped[str | None] = mapped_column(ForeignKey("rule_sets.rule_set_id"))
+    rule_set_version: Mapped[str | None] = mapped_column(String(64))
+    rules_sha256: Mapped[str | None] = mapped_column(String(64))
+    roi_json: Mapped[str | None] = mapped_column(Text)
+    buyer_limits_json: Mapped[str | None] = mapped_column(Text)
+
+    seeded: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[str] = mapped_column(String(24))
+    completed_at: Mapped[str | None] = mapped_column(String(24))
+    signed_at: Mapped[str | None] = mapped_column(String(24))
+
+
+class Scan(Base):
+    """One evidence record in a batch chain.
+
+    record_json is the exact canonical JSON text that was hashed. Verification and export
+    read it back verbatim; the other columns are copies for querying only.
+    """
+
+    __tablename__ = "scans"
+    __table_args__ = (
+        UniqueConstraint("batch_id", "seq", name="uq_scans_batch_seq"),
+        UniqueConstraint("batch_id", "serial_id", name="uq_scans_batch_serial"),
+        # Two records can never claim the same predecessor: a fork is impossible in the DB.
+        UniqueConstraint("batch_id", "prev_record_hash", name="uq_scans_batch_prev"),
+        Index("ix_scans_batch_operator", "batch_id", "operator_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    batch_id: Mapped[str] = mapped_column(ForeignKey("batches.batch_id"), index=True)
+    seq: Mapped[int] = mapped_column(Integer)  # 0-based position in the chain
+
+    record_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    prev_record_hash: Mapped[str] = mapped_column(String(64))
+    record_json: Mapped[str] = mapped_column(Text)
+
+    idem_key: Mapped[str] = mapped_column(String(128), unique=True)
+    draft_sha256: Mapped[str] = mapped_column(String(64))  # what the caller sent, for retries
+
+    # Query copies (never hashed from these)
+    serial_id: Mapped[str] = mapped_column(String(64))
+    operator_id: Mapped[str] = mapped_column(String(64))
+    timestamp: Mapped[str] = mapped_column(String(24))
+    ai_verdict: Mapped[str] = mapped_column(String(8))
+    final_verdict: Mapped[str] = mapped_column(String(8))

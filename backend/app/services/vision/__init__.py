@@ -1,0 +1,48 @@
+"""Vision service interface (Section 3.3). Provider: P1. Switch: USE_STUBS_VISION.
+
+This switch file is owned by P2; stub.py and impl.py are owned by P1.
+Call these functions, never stub.py or impl.py directly.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from ...core.switch import resolve
+
+if TYPE_CHECKING:
+    from ...schemas.detection import DetectionResult
+
+
+def detect(frames: list[bytes], product_id: str) -> "DetectionResult":
+    """Score 2-3 frames. Raises DomainError NO_MODEL if no memory bank exists."""
+    return resolve("vision", "detect")(frames, product_id)
+
+
+def calibrate(product_id: str) -> Any:
+    """Held-out thresholds, status "provisional". Returns Thresholds (P1 to define)."""
+    return resolve("vision", "calibrate")(product_id)
+
+
+def health_check(product_id: str) -> list[Any]:
+    """Flag outlier and near-duplicate setup samples. Returns list[SampleFlag] (P1 to define)."""
+    return resolve("vision", "health_check")(product_id)
+
+
+def rescan_score(frames: list[bytes], model_ref: str) -> "DetectionResult":
+    """Same as detect() but with the model shipped in the bundle."""
+    return resolve("vision", "rescan_score")(frames, model_ref)
+
+
+# PROPOSED additions (contract log C-009, C-010). Needed by P2 batch creation and completion.
+
+
+def current_model(product_id: str) -> dict[str, Any]:
+    """{"model_version": str, "threshold_pass": SixDec, "threshold_unsure": SixDec,
+    "status": "provisional" | "confirmed"}: what a new batch pins."""
+    return resolve("vision", "current_model")(product_id)
+
+
+def pending_scans(batch_id: str) -> list[str]:
+    """Serial IDs of scans waiting for an operator decision. Blocks batch completion."""
+    return resolve("vision", "pending_scans")(batch_id)
