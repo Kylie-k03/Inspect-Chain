@@ -44,6 +44,9 @@ class Settings(BaseSettings):
 
     DEMO_MODE: bool = False
 
+    # P1 detector backbone: resnet18 (CPU friendly), wide_resnet50_2 (heavier), tiny-random (tests)
+    VISION_BACKBONE: str = "resnet18"
+
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     LYZR_API_KEY: str = ""

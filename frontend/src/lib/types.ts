@@ -1,0 +1,231 @@
+// Response shapes of the P2 API. They mirror backend/app/schemas/*.py; numbers that are hashed
+// arrive as six-decimal STRINGS ("0.050000"), never as floats. Owner: P2.
+
+export type Role = "owner" | "operator" | "buyer";
+export type BatchStatus = "open" | "complete" | "signed" | "amended";
+export type Action = "complete" | "reopen" | "sign" | "amend" | "download" | "scan";
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: "bearer";
+  expires_at: number;
+  role: "owner" | "operator";
+  unit_id: string;
+  user_id: string;
+  name: string;
+}
+
+export interface Health {
+  status: string;
+  version: string;
+  env: string;
+  demo_mode: boolean;
+  stubs: Record<string, boolean>;
+}
+
+export interface Roi {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  ref_width: number;
+  ref_height: number;
+}
+
+export interface Product {
+  product_id: string;
+  name: string;
+  roi: Roi | null;
+  roi_locked: boolean;
+  glare_baseline_pct: string | null;
+  detection_limit_pct: string | null;
+  capture_config: Record<string, unknown> | null;
+  camera_profile: Record<string, unknown> | null;
+  active_rule_set_version: string | null;
+}
+
+export interface BuyerLimits {
+  max_defect_rate: string;
+  min_coverage: string;
+}
+
+export interface Batch {
+  batch_id: string;
+  product_id: string;
+  lot_id: string;
+  size: number;
+  status: BatchStatus;
+  record_count: number;
+  chain_tip: string | null;
+  model_version: string | null;
+  threshold_pass: string | null;
+  threshold_unsure: string | null;
+  threshold_status: string | null;
+  rule_set_version: string | null;
+  rules_sha256: string | null;
+  roi: Roi | null;
+  buyer_limits: BuyerLimits | null;
+  seeded: boolean;
+  created_at: string;
+  completed_at: string | null;
+  signed_at: string | null;
+  allowed_actions: Action[];
+}
+
+export type RuleAction = "reject" | "flag" | "accept";
+
+export interface RuleIn {
+  defect_type: string;
+  action: RuleAction;
+  max_area_pct: string | null;
+  max_count: number | null;
+  source: "buyer" | "owner_confirmed";
+}
+
+export interface RuleOut extends RuleIn {
+  rule_id: string;
+  confirmed: boolean;
+}
+
+export interface RuleSet {
+  rule_set_id: string;
+  product_id: string;
+  version: string;
+  status: "draft" | "active" | "retired";
+  provenance: "buyer" | "unit";
+  source_sha256: string;
+  sha256: string;
+  rules: RuleOut[];
+  all_confirmed: boolean;
+  created_at: string;
+  activated_at: string | null;
+}
+
+export interface LimitSample {
+  limit_id: string;
+  product_id: string;
+  defect_type: string;
+  kind: "worst_acceptable" | "least_unacceptable";
+  image_sha256: string;
+  score: string;
+  area_pct: string;
+  model_version: string;
+  created_at: string;
+  stale: boolean | null;
+  agrees_with_rule: boolean | null;
+}
+
+export interface BatchFigures {
+  batch_size: number;
+  scanned: number;
+  coverage: string;
+  final_pass: number;
+  final_fail: number;
+  defect_rate: string | null;
+  unresolved_unsure: number;
+  flagged: number;
+  blocking_flags: string[];
+}
+
+export interface AqlOut {
+  status: "ok" | "not_configured" | "invalid_plan" | "lot_not_covered";
+  message: string;
+  meets: boolean | null;
+}
+
+export interface Dispatch {
+  batch_id: string;
+  decision: "ready" | "hold" | "re_inspect";
+  reasons: string[];
+  figures: BatchFigures;
+  limits: BuyerLimits | null;
+  aql: AqlOut;
+}
+
+export interface OperatorStats {
+  operator_id: string;
+  scans: number;
+  ai_fail_calls: number;
+  fail_overridden_to_pass: number;
+  fail_override_rate: string | null;
+}
+
+export interface Dashboard {
+  batch: Batch;
+  figures: BatchFigures;
+  yield_rate: string | null;
+  unsure_count: number;
+  override_count: number;
+  override_rate: string | null;
+  operators: OperatorStats[];
+  second_opinion: { compared: number; ai_failed_operator_passed: number; disagreements: number };
+  gate_failures: number | null;
+  dispatch: Dispatch | null;
+  notes: string[];
+  generated_at: string;
+}
+
+export interface SigningKey {
+  unit_id: string;
+  owner_user_id: string;
+  public_key: string;
+  fingerprint: string;
+  fingerprint_display: string;
+  created_at: string;
+}
+
+export interface Signature {
+  algorithm: "ed25519";
+  public_key: string;
+  fingerprint: string;
+  value: string;
+  covers: { root: string; rules: string; manifest: string; lot: string };
+  signed_at: string;
+}
+
+export interface Notification {
+  message_id: string;
+  status: "queued" | "sent" | "failed" | "not_configured" | "no_recipient";
+  to_address: string | null;
+  subject: string;
+  body: string;
+  attempts: number;
+  last_error: string | null;
+  sent_at: string | null;
+}
+
+export interface BuyerLink {
+  jti: string;
+  batch_id: string;
+  buyer_label: string | null;
+  expires_at: number;
+  revoked: boolean;
+  token: string | null;
+}
+
+export interface SignOff {
+  batch_id: string;
+  status: "signed";
+  signature: Signature;
+  notification: Notification;
+  buyer_link: BuyerLink | null;
+  report: string;
+}
+
+export interface SignatureView {
+  batch_id: string;
+  signature: Signature;
+  report_manifest: Record<string, unknown>;
+  notification: Notification | null;
+}
+
+export interface Amendment {
+  amendment_id: string;
+  batch_id: string;
+  seq: number;
+  record: Record<string, unknown>;
+  record_hash: string;
+  signature: string;
+  fingerprint: string;
+  created_at: string;
+}

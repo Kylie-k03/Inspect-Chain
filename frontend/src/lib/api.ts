@@ -1,0 +1,142 @@
+// API client shared by every screen. Owner: P2. P1 and P3 may add their own call helpers in
+// their folders using `request` from here.
+//
+// * Base URL: VITE_API_BASE (default http://localhost:8000).
+// * Errors arrive as {"error": {code, message, details}} and are thrown as ApiError.
+// * A 401 clears the session and fires SESSION_EXPIRED, so the shell returns to the login.
+
+import { clearSession, getSession, SESSION_EXPIRED } from "./session";
+import type {
+  Amendment, Batch, BuyerLimits, Dashboard, Dispatch, Health, LimitSample, LoginResponse,
+  Notification, Product, Roi, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
+} from "./types";
+
+export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, message: string, public details?: unknown) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+interface Options {
+  method?: "GET" | "POST" | "PUT";
+  body?: unknown;
+  form?: FormData;
+  auth?: boolean;
+}
+
+async function send(path: string, opts: Options): Promise<Response> {
+  const headers: Record<string, string> = {};
+  const session = getSession();
+  if (opts.auth !== false && session) headers.Authorization = `Bearer ${session.access_token}`;
+  let body: BodyInit | undefined;
+  if (opts.form) body = opts.form;
+  else if (opts.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(opts.body);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method: opts.method ?? "GET", headers, body });
+  } catch {
+    throw new ApiError(0, "NETWORK", "The server cannot be reached. Is the backend running?");
+  }
+  if (!res.ok) {
+    let code = `HTTP_${res.status}`;
+    let message = res.statusText || "Request failed";
+    let details: unknown;
+    try {
+      const data = await res.json();
+      if (data?.error) ({ code, message, details } = data.error);
+      else if (Array.isArray(data?.detail)) {
+        code = "VALIDATION";
+        message = data.detail.map((d: { msg?: string }) => d.msg).filter(Boolean).join("; ") || message;
+      }
+    } catch {
+      /* not JSON */
+    }
+    if (res.status === 401 && opts.auth !== false) {
+      clearSession();
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
+    }
+    throw new ApiError(res.status, code, message, details);
+  }
+  return res;
+}
+
+export async function request<T>(path: string, opts: Options = {}): Promise<T> {
+  return (await send(path, opts)).json() as Promise<T>;
+}
+
+/** Download an authenticated file and hand it to the browser as a save. */
+export async function download(path: string, fallbackName: string): Promise<void> {
+  const res = await send(path, {});
+  const blob = await res.blob();
+  const match = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = match?.[1] ?? fallbackName;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** true when a teammate's endpoint is not available yet (route missing or not implemented). */
+export function notAvailable(e: unknown): boolean {
+  return e instanceof ApiError && (e.status === 404 || e.status === 501) && e.code !== "NOT_FOUND";
+}
+
+const enc = encodeURIComponent;
+
+export const api = {
+  health: () => request<Health>("/health", { auth: false }),
+  login: (unit_id: string, name: string, secret: string) =>
+    request<LoginResponse>("/auth/login", { method: "POST", body: { unit_id, name, secret }, auth: false }),
+
+  products: () => request<Product[]>("/products"),
+  product: (id: string) => request<Product>(`/products/${enc(id)}`),
+  createProduct: (name: string) => request<Product>("/products", { method: "POST", body: { name } }),
+  setRoi: (id: string, roi: Roi) => request<Product>(`/products/${enc(id)}/roi`, { method: "PUT", body: roi }),
+  lockRoi: (id: string) => request<Product>(`/products/${enc(id)}/roi/lock`, { method: "POST" }),
+
+  ruleSets: (productId: string) => request<RuleSet[]>(`/products/${enc(productId)}/rule-sets`),
+  createRuleSet: (productId: string, body: { provenance: "buyer" | "unit"; source_text: string; rules: RuleIn[] }) =>
+    request<RuleSet>(`/products/${enc(productId)}/rule-sets`, { method: "POST", body }),
+  confirmRule: (ruleSetId: string, defectType: string) =>
+    request<RuleSet>(`/rule-sets/${enc(ruleSetId)}/rules/${enc(defectType)}/confirm`, { method: "POST" }),
+  activateRuleSet: (ruleSetId: string) => request<RuleSet>(`/rule-sets/${enc(ruleSetId)}/activate`, { method: "POST" }),
+  limitSamples: (productId: string) => request<LimitSample[]>(`/products/${enc(productId)}/limit-samples`),
+  uploadLimitSample: (productId: string, form: FormData) =>
+    request<LimitSample>(`/products/${enc(productId)}/limit-samples`, { method: "POST", form }),
+
+  batches: () => request<Batch[]>("/batches"),
+  batch: (id: string) => request<Batch>(`/batches/${enc(id)}`),
+  createBatch: (body: { product_id: string; lot_id: string; size: number; buyer_limits: BuyerLimits | null }) =>
+    request<Batch>("/batches", { method: "POST", body }),
+  dashboard: (id: string) => request<Dashboard>(`/batches/${enc(id)}/dashboard`),
+  dispatch: (id: string) => request<Dispatch>(`/batches/${enc(id)}/dispatch`),
+  complete: (id: string) => request<Batch>(`/batches/${enc(id)}/complete`, { method: "POST" }),
+  reopen: (id: string) => request<Batch>(`/batches/${enc(id)}/reopen`, { method: "POST" }),
+
+  signingKey: () => request<SigningKey>("/signoff/key"),
+  createSigningKey: (password: string) => request<SigningKey>("/signoff/key", { method: "POST", body: { password } }),
+  sign: (id: string, body: { password: string; buyer_email?: string; buyer_label?: string }) =>
+    request<SignOff>(`/batches/${enc(id)}/sign`, { method: "POST", body }),
+  signature: (id: string) => request<SignatureView>(`/batches/${enc(id)}/signature`),
+  notify: (id: string, buyer_email?: string) =>
+    request<Notification>(`/batches/${enc(id)}/notify`, { method: "POST", body: buyer_email ? { buyer_email } : {} }),
+  amendments: (id: string) => request<Amendment[]>(`/batches/${enc(id)}/amendments`),
+  amend: (id: string, body: { password: string; kind: string; reason: string; details: Record<string, string> }) =>
+    request<Amendment>(`/batches/${enc(id)}/amendments`, { method: "POST", body }),
+
+  downloadBundle: (id: string, zip = false) =>
+    download(`/batches/${enc(id)}/bundle${zip ? ".zip" : ""}`, `${id}-bundle.${zip ? "zip" : "json"}`),
+
+  // Endpoints owned by teammates; screens show "not available yet" until they exist.
+  alerts: (id: string) => request<unknown[]>(`/batches/${enc(id)}/alerts`), // P3
+  approvals: () => request<unknown[]>("/approvals"), // P1
+};

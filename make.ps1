@@ -29,7 +29,14 @@ function Run([string]$exe, [string[]]$argv) {
 switch ($Target) {
     "help" {
         Write-Output "install | install-vision | install-report | dev | test [path] | test-contract | seed | demo | clean"
+        Write-Output "web-install | web-dev | web-test | web-build | e2e | verifier"
     }
+    "web-install" { Push-Location frontend; try { Run "npm.cmd" @("install") } finally { Pop-Location } }
+    "web-dev"     { Push-Location frontend; try { Run "npm.cmd" @("run", "dev") } finally { Pop-Location } }
+    "web-test"    { Push-Location frontend; try { Run "npm.cmd" @("run", "typecheck"); Run "npm.cmd" @("test") } finally { Pop-Location } }
+    "web-build"   { Push-Location frontend; try { Run "npm.cmd" @("run", "build") } finally { Pop-Location } }
+    "e2e"         { Push-Location frontend; try { Run "npm.cmd" @("run", "e2e") } finally { Pop-Location } }
+    "verifier"    { Need-Venv; Run $Py @("scripts/build_verifier.py") }
     "install" {
         Run "py" @("-3.11", "-m", "venv", ".venv")
         Run $Py @("-m", "pip", "install", "--upgrade", "pip")

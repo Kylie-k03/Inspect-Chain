@@ -20,8 +20,18 @@ with no account and no server.
 make install && make test && make dev
 ```
 
-Requires Python 3.11. Team notes, conventions, requests and the contract log are in
+Requires Python 3.11 and Node 20+. Team notes, conventions, requests and the contract log are in
 [CONTEXT.md](CONTEXT.md).
+
+Owner console (second terminal, after `.\make.ps1 dev`):
+
+```
+.\make.ps1 web-install        # once
+python scripts/seed_demo.py   # demo unit U-01, owner "owner" / "demo-owner-pass"
+.\make.ps1 web-dev            # http://localhost:5173
+```
+
+Verifier: open `verifier/index.html` in a browser and drop `verifier/sample_bundle/bundle.json` on it.
 
 ## Layout
 

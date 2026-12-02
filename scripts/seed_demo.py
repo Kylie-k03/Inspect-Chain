@@ -243,7 +243,9 @@ def demo_manifest(records: list[dict[str, Any]], rules_sha: str) -> dict[str, An
     """Seeded stand-in for P3's report.manifest(). Every number is computed from the records."""
     n = len(records)
     final = Counter(r["final_verdict"] for r in records)
-    unsure_resolved = sum(1 for r in records if r["ai_verdict"] == "unsure" and r["human_override"])
+    # every UNSURE record ends with a human decision, so all of them count (same meaning as
+    # bundle_verify.recompute_counts and verify.js; C-043)
+    unsure_resolved = sum(1 for r in records if r["ai_verdict"] == "unsure")
     overrides = [r for r in records if r["ai_verdict"] != "unsure" and r["human_override"]
                  and r["human_override"]["decision"] != r["ai_verdict"]]
     defect_rate = Decimal(final["fail"]) / Decimal(n)

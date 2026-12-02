@@ -161,6 +161,41 @@ def test_signed_batch_exports_a_bundle_both_verifiers_accept(world, env, tmp_pat
         assert json.loads(js.stdout)[0]["ok"] is True
 
 
+def test_a_stub_manifest_without_counts_signs_and_exports(world, env, tmp_path, monkeypatch):
+    """P3's report/stub.py: fixed manifest, batch_id + flags, no counts. Counts are only checked
+    when present, so the bundle must still export and pass both verifiers."""
+    from backend.app.services import report
+
+    stub = lambda b: {"batch_id": b, "flags": [], "stub": True, "generator": "services/report/stub.py"}  # noqa: E731
+    monkeypatch.setattr(report, "manifest", stub)
+    out = _sign(world)
+    assert out.status_code == 200, out.text
+    folder = bundle_mod.export_bundle("B-S", tmp_path / "stub")
+    b = json.loads((folder / "bundle.json").read_text(encoding="utf-8"))
+    assert b["report_manifest"] == stub("B-S")
+    r = verify_bundle(b, buyer_root=out.json()["signature"]["covers"]["root"])
+    assert r.ok and statuses(r)["manifest"] == "pass"
+    if NODE:
+        js = subprocess.run([NODE, str(ROOT / "verifier" / "tests" / "summarize.mjs")],
+                            input=json.dumps([{"bundle": b}]), capture_output=True, text=True,
+                            encoding="utf-8", timeout=60)
+        assert json.loads(js.stdout)[0]["ok"] is True
+
+
+def test_demo_manifest_counts_every_unsure_like_the_verifier():
+    spec = importlib.util.spec_from_file_location("seed_demo_mod", ROOT / "scripts" / "seed_demo.py")
+    seed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(seed)
+    import random
+
+    records = copy.deepcopy(seed.build_records(random.Random(14)))
+    unsure = next(r for r in records if r["ai_verdict"] == "unsure")
+    unsure["human_override"] = None  # an UNSURE record without an override
+    from backend.app.services.trust.bundle_verify import recompute_counts
+    m = seed.demo_manifest(records, "0" * 64)
+    assert m["unsure_resolved"] == recompute_counts(records)["unsure_resolved"]
+
+
 def test_zip_is_deterministic_and_complete(world, env, tmp_path):
     _sign(world)
     a = (bundle_mod.export_bundle("B-S", tmp_path / "a") / "bundle.zip").read_bytes()
