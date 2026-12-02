@@ -50,11 +50,20 @@ def test_interface_routes_to_stub():
 
 
 def test_switch_packages_import_without_heavy_dependencies():
-    # Importing the interfaces must never pull in torch, anomalib or playwright.
+    # Importing the interfaces (and the whole app) must never pull in torch, anomalib or
+    # playwright. Checked in a fresh interpreter: other tests in this session load torch.
+    import subprocess
     import sys
+    from pathlib import Path
 
-    for pkg in ("vision", "capture", "report"):
-        __import__(f"backend.app.services.{pkg}")
-    __import__("backend.app.agents")
+    code = ("import sys\n"
+            "for pkg in ('vision', 'capture', 'report'):\n"
+            "    __import__(f'backend.app.services.{pkg}')\n"
+            "__import__('backend.app.agents')\n"
+            "__import__('backend.app.main')\n"
+            "print(sorted({'torch', 'torchvision', 'anomalib', 'playwright'} & set(sys.modules)))\n")
+    root = Path(__file__).resolve().parents[2]
+    out = subprocess.run([sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "[]"
     assert services is not None
-    assert not {"torch", "anomalib", "playwright"} & set(sys.modules)

@@ -46,3 +46,17 @@ def current_model(product_id: str) -> dict[str, Any]:
 def pending_scans(batch_id: str) -> list[str]:
     """Serial IDs of scans waiting for an operator decision. Blocks batch completion."""
     return resolve("vision", "pending_scans")(batch_id)
+
+
+# PROPOSED additions (contract log C-048, C-055). Used by P1's scan route only.
+
+
+def score_for_scan(frames: list[bytes], model_ref: str, threshold_pass: str) -> "tuple[DetectionResult, int, str | None]":
+    """Score with the batch's pinned model; defect regions measured at the batch's pinned PASS
+    threshold. Returns (result, representative frame index, sha256 of its network input)."""
+    return resolve("vision", "score_for_scan")(frames, model_ref, threshold_pass)
+
+
+def read_lot_card(frame: bytes, roi: dict | None) -> str | None:
+    """Lot code from the lot card's QR code outside the ROI, or None when not readable."""
+    return resolve("vision", "read_lot_card")(frame, roi)

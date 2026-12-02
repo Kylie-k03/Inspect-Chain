@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.core import security
 from backend.app.db.models_core import LimitSample
+from backend.app.db.models_vision import Approval, SetupSample
 from backend.app.db.seed import create_user
 from backend.app.db.session import WriteSession
 from backend.app.main import app
@@ -73,6 +74,13 @@ def world(clock) -> World:
                           kind="worst_acceptable", image_sha256="a" * 64, score="0.500000",
                           area_pct="1.500000", model_version="pm-3",
                           created_at="2026-11-26T09:00:00.000Z"))
+        s.add(SetupSample(sample_id="S-A", unit_id="U-A", product_id="P-A", image_sha256="b" * 64,
+                          path="setup_samples/U-A/P-A/missing", status="active", kept=False,
+                          created_by="u-a-owner", created_at="2026-11-26T09:00:00.000Z"))
+        s.add(Approval(approval_id="AP-A", unit_id="U-A", product_id="P-A", kind="add_sample", status="pending",
+                       source="scan:BA-0001", created_at="2026-11-26T09:00:00.000Z",
+                       payload_json='{"ai_verdict": "unsure", "path": "fullres/U-A/missing.jpg", "score": "0.500000", '
+                                    '"serial_id": "BA-0001"}'))
     for b in ("B-A", "B-A2", "B-B"):
         testing.set_batch_status(b, "signed")
 
@@ -92,7 +100,7 @@ def world(clock) -> World:
         w.ids.update({
             "unit_id": "U-A", "product_id": "P-A", "batch_id": "B-A", "serial_id": "BA-0001",
             "user_id": "u-a-op", "owner_user_id": "u-a-owner",
-            "rule_set_id": rule_set_a, "defect_type": "stain", "limit_id": "LS-A",
+            "rule_set_id": rule_set_a, "defect_type": "stain", "limit_id": "LS-A", "sample_id": "S-A", "approval_id": "AP-A",
         })
         yield w
     testing.wipe()

@@ -1,17 +1,16 @@
 """Detection contracts. OWNER: P1.
 
-Drafted by P2 on Day 1 from Section 3.2 so stubs can be written against it. P1 reviews it
-and owns it from then on. P1 still has to define Thresholds (returned by calibrate()) and
-SampleFlag (returned by health_check()); see the Requests section of CONTEXT.md.
+Section 3.2 shapes, plus Thresholds (returned by calibrate()) and SampleFlag (returned by
+health_check()). Every score and percentage is a six-decimal string, never a float.
 """
 
 from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
-from .common import CheckResult, SixDec
+from .common import CheckResult, SixDec, ThresholdStatus, UtcTimestamp
 
 
 class Region(BaseModel):
@@ -29,6 +28,9 @@ class GateResult(BaseModel):
     checks: dict[str, CheckResult]  # name -> "pass" or "fail"
     lighting_score: SixDec  # "0.820000"
     sharpness: SixDec
+    # C-047 additions (optional, backward compatible)
+    glare_pct: SixDec = "0.000000"  # glare share of the ROI after the product baseline
+    aligned: bool | None = None  # None: alignment not attempted
 
 
 class DetectionResult(BaseModel):
@@ -44,3 +46,40 @@ class DetectionResult(BaseModel):
     threshold_pass: SixDec
     threshold_unsure: SixDec
     gate: GateResult
+
+
+class Thresholds(BaseModel):
+    """Returned by vision.calibrate(): held-out (leave-one-out) thresholds for one model.
+
+    threshold_pass  = max held-out good score + margin
+    threshold_unsure = threshold_pass + band
+    Always "provisional" until enough approved items exist.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str
+    model_version: str
+    threshold_pass: SixDec
+    threshold_unsure: SixDec
+    status: ThresholdStatus = "provisional"
+    n_samples: int = Field(ge=1)
+    heldout_max: SixDec
+    heldout_median: SixDec
+    margin: SixDec
+    band: SixDec
+    computed_at: UtcTimestamp
+    warning: str | None = None  # e.g. "samples nearly identical: thresholds are not meaningful"
+
+
+class SampleFlag(BaseModel):
+    """One concern about a setup sample, returned by vision.health_check(). The owner decides."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sample_id: str
+    reason: Literal["outlier", "near_duplicate", "quality"]
+    detail: str  # plain words for the owner: "looks different from the other samples"
+    heldout_score: SixDec | None = None
+    robust_z: SixDec | None = None  # how far above the group, in scaled MADs
+    duplicate_of: str | None = None

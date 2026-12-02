@@ -1,11 +1,12 @@
-# Vision and capture extras. Owner of the contents: P1.
+# Vision and capture extras. Owner: P1.
 # Install with: pip install -r requirements.txt -r requirements-vision.txt
-# P1: pin exact versions below once PatchCore runs (Task 2), then log it in CONTEXT.md.
-#
-# torch==
-# torchvision==
-# anomalib==
-# opencv-python==
-# imagehash==
-# scikit-image==
-# numpy==
+# PyTorch (Phase 2, PatchCore) comes from the CPU wheel index; see the line below.
+
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+
+# PatchCore backbone (CPU build):
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1
+torchvision==0.20.1

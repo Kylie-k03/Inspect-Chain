@@ -46,6 +46,13 @@ async def lifespan(app: FastAPI):
     loaded = init_db(engine)
     log.info("models loaded: %s", ", ".join(loaded) or "none")
     log.info("stubs: %s", settings.stub_flags())
+    if not settings.use_stub("vision") and settings.APP_ENV != "test":
+        # load the detector's network now, in the background, so the first scan is not slow
+        import threading
+
+        from .core.switch import resolve
+
+        threading.Thread(target=resolve("vision", "warm_up"), name="vision-warm-up", daemon=True).start()
     yield
 
 

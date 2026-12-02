@@ -1,0 +1,109 @@
+"""Backend for the browser end-to-end test (frontend/e2e/owner-flow.mjs). TEST ONLY. Owner: P2.
+
+    python tests/e2e/serve_backend.py --port 8790 --data-dir <tmp> --origin http://localhost:4173
+
+Runs the real app on a throwaway data folder, with:
+  * fakes for the parts teammates have not shipped: vision.current_model / pending_scans (P1)
+    and report.manifest (P3)
+  * one extra test-only route, POST /__e2e__/scans, standing in for P1's scan route
+  * DEMO_MODE on, so the console's banner can be checked
+  * a unit U-E2E with owner "owner" / "owner-pass-e2e"
+Never import this from the app.
+"""
+
+# No `from __future__ import annotations` here: FastAPI must see the real class of the request
+# model defined inside main(), not a string it cannot resolve.
+import argparse
+import os
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def write_png(path: Path, w: int, h: int) -> None:
+    """A plain grey reference photo with a darker 'item' in the middle (no image library)."""
+    rows = bytearray()
+    for y in range(h):
+        rows.append(0)
+        for x in range(w):
+            inside = w // 4 <= x < 3 * w // 4 and h // 4 <= y < 3 * h // 4
+            v = 110 if inside else 200
+            rows += bytes((v, v, v))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) \
+        + chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + chunk(b"IEND", b"")
+    path.write_bytes(png)
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--port", type=int, default=8790)
+    p.add_argument("--data-dir", required=True)
+    p.add_argument("--origin", default="http://localhost:4173")
+    args = p.parse_args()
+
+    data = Path(args.data_dir)
+    data.mkdir(parents=True, exist_ok=True)
+    os.environ.update({"APP_ENV": "dev", "DATA_DIR": str(data), "DATABASE_URL": "",
+                       "JWT_SECRET": "e2e-only-secret", "DEMO_MODE": "true",
+                       "CORS_ORIGINS": args.origin})
+    sys.path.insert(0, str(ROOT))
+    write_png(data / "reference.png", 800, 600)
+
+    import uvicorn
+    from fastapi import APIRouter
+    from pydantic import BaseModel
+
+    from backend.app.db.base import init_db
+    from backend.app.db.seed import create_user, get_or_create_unit
+    from backend.app.db.session import WriteSession, engine
+    from backend.app.main import create_app
+    from backend.app.services import report, vision
+    from backend.app.services.rules.dispatch import stats_from_records
+    from backend.app.services.trust.append import append_record, records_for_batch
+    from tests.fixtures import draft
+
+    # ---- fakes for teammates' functions ----
+    vision.current_model = lambda product_id: {"model_version": "pm-e2e", "threshold_pass": "0.410000",
+                                               "threshold_unsure": "0.550000", "status": "provisional"}
+    vision.pending_scans = lambda batch_id: []
+
+    def manifest(batch_id: str) -> dict:
+        _, fig = stats_from_records(records_for_batch(batch_id), batch_size=1)
+        return {"batch_id": batch_id, "scanned": fig.scanned, "pass": fig.final_pass,
+                "fail": fig.final_fail, "defect_rate": fig.defect_rate, "flags": [], "e2e": True}
+
+    report.manifest = manifest
+
+    init_db(engine)
+    with WriteSession.begin() as s:
+        get_or_create_unit(s, "U-E2E", "End-to-end unit")
+        create_user(s, "U-E2E", "owner", "owner", "owner-pass-e2e")
+
+    app = create_app()
+    test_router = APIRouter()
+
+    class Scans(BaseModel):
+        batch_id: str
+        finals: list[str]
+
+    @test_router.post("/__e2e__/scans")
+    def add_scans(body: Scans) -> dict:
+        for i, final in enumerate(body.finals):
+            append_record(body.batch_id, draft(batch_id=body.batch_id, serial_id=f"{body.batch_id}-{i:04d}",
+                                               final_verdict=final, operator_id="e2e-op"),
+                          f"e2e-{body.batch_id}-{i}")
+        return {"appended": len(body.finals)}
+
+    app.include_router(test_router)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

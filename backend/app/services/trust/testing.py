@@ -11,7 +11,7 @@ import json
 
 from sqlalchemy import delete, update
 
-from ...db.base import init_db
+from ...db.base import Base, init_db
 from ...config import get_settings
 from ...db.models_core import (
     Amendment,
@@ -71,11 +71,17 @@ def set_batch_status(batch_id: str, status: str) -> None:
 
 
 def wipe() -> None:
-    """Delete every core row (children first) and the key files. Tests only."""
+    """Delete every row (P1/P3 tables first, they point at core rows; then core children
+    first) and the key files. Tests only."""
     ensure_tables()
+    core = (BuyerLink, Amendment, OutboxMessage, SignatureRow, Scan, LoginAttempt,
+            SigningKey, User, Batch, RuleSetRow, LimitSample, Product, Unit)
+    core_tables = {m.__table__ for m in core}
     with WriteSession.begin() as s:
-        for model in (BuyerLink, Amendment, OutboxMessage, SignatureRow, Scan, LoginAttempt,
-                      SigningKey, User, Batch, RuleSetRow, LimitSample, Product, Unit):
+        for table in reversed(Base.metadata.sorted_tables):
+            if table not in core_tables:
+                s.execute(table.delete())
+        for model in core:
             s.execute(delete(model))
     keys = get_settings().DATA_DIR / "keys"
     if keys.exists():

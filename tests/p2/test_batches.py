@@ -173,10 +173,21 @@ def test_batch_needs_roi_then_rules(world, fake_vision):
     assert r.status_code == 409 and _code(r) == "RULESET_MISSING"
 
 
-def test_batch_creation_without_p1_vision_says_not_implemented(world):
-    pid = _ready_product(world)  # no fake_vision: P1's stub has not shipped
+def test_batch_creation_when_vision_is_unavailable_creates_nothing(world, monkeypatch):
+    from backend.app.config import get_settings
+    pid = _ready_product(world)
+    monkeypatch.setattr(get_settings(), "USE_STUBS_VISION", False)  # real module not available
+    monkeypatch.setattr("backend.app.core.switch.module_name",
+                        lambda area, use_stub=None: f"backend.app.services.{area}.not_shipped")
     r = _new_batch(world, pid)
     assert r.status_code == 501 and _code(r) == "NOT_IMPLEMENTED"
+    assert world.client.get("/batches?status=open", headers=world.auth("A_owner")).json()[0]["batch_id"] == "B-A-OPEN"
+
+
+def test_batch_creation_with_the_vision_stub(world):
+    pid = _ready_product(world)  # USE_STUBS_VISION=true: P1's stub pins its model
+    r = _new_batch(world, pid)
+    assert r.status_code == 201 and r.json()["model_version"] == "stub-pm-1"
 
 
 @pytest.mark.parametrize("pin", [

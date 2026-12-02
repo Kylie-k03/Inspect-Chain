@@ -1,4 +1,6 @@
 # Keep generated and hashed fixtures byte-identical on every OS (no CRLF conversion).
+# Every text file is LF in the repository and in working copies; only PowerShell scripts use CRLF.
+* text=auto eol=lf
 *.json text eol=lf
 *.js   text eol=lf
 *.mjs  text eol=lf

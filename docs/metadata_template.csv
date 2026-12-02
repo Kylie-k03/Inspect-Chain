@@ -1,0 +1,6 @@
+item_id,file,product,label,defect_type,defect_area_pct_roi,lighting,camera,captured_at,split,limit_kind,annotator1,annotator2,notes
+P01-001,setup/P01-G-A-001.jpg,P01,good,,,A,phone-rear-1,2026-12-02T10:00:00Z,setup,,,,
+P01-031,test/P01-G-A-031.jpg,P01,good,,,A,phone-rear-1,2026-12-02T11:00:00Z,test,,asha,ravi,
+P01-061,test/P01-D-A-061.jpg,P01,defect,stain,2.5,A,phone-rear-1,2026-12-02T11:30:00Z,test,,asha,ravi,coffee stain near the top edge
+P01-091,limit/P01-D-A-091.jpg,P01,defect,stain,1.9,A,phone-rear-1,2026-12-02T12:00:00Z,limit,worst_acceptable,asha,ravi,buyer accepts this one
+P01-092,limit/P01-D-A-092.jpg,P01,defect,stain,2.2,A,phone-rear-1,2026-12-02T12:00:00Z,limit,least_unacceptable,asha,ravi,buyer rejects this one

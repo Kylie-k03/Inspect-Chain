@@ -102,7 +102,8 @@ def test_key_cannot_be_unlocked_with_another_password(world, env):
 
 # ---- signing ------------------------------------------------------------------------------
 
-def test_sign_locks_the_batch_and_the_signature_verifies(world, env):
+def test_sign_locks_the_batch_and_the_signature_verifies(world, env, monkeypatch):
+    monkeypatch.setattr(get_settings(), "USE_STUBS_REPORT", False)  # no report builder (impl not shipped)
     r = _sign(world)
     assert r.status_code == 200, r.text
     out = r.json()
@@ -165,8 +166,9 @@ def test_failures_leave_no_half_signed_batch(world, env, monkeypatch, setup, cod
     elif setup == "float_manifest":
         monkeypatch.setattr(report, "manifest", lambda b: {"batch_id": b, "defect_rate": 0.1})
     elif setup == "manifest_missing":
-        monkeypatch.undo()  # back to the real switch: P3's stub has not shipped
+        monkeypatch.undo()  # back to the real switch, on the real (missing) report impl
         monkeypatch.setattr(vision, "pending_scans", lambda b: [])
+        monkeypatch.setattr(get_settings(), "USE_STUBS_REPORT", False)  # report/impl.py not shipped
     elif setup == "manifest_crash":
         def crash(b):
             raise RuntimeError("report bug")

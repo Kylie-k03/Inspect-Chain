@@ -265,7 +265,9 @@ def test_unscorable_photo_is_refused(world, fake_detect):
     assert r.status_code == 422 and r.json()["error"]["code"] == "GATE_FAILED"
 
 
-def test_upload_needs_vision_from_p1(world):
+def test_upload_when_vision_is_unavailable(world, monkeypatch):
+    monkeypatch.setattr("backend.app.core.switch.module_name",
+                        lambda area, use_stub=None: f"backend.app.services.{area}.not_shipped")
     r = _upload(world, world.ids["product_id"])
     assert r.status_code == 501
 

@@ -27,7 +27,8 @@ PUBLIC = {("GET", "/health"), ("POST", "/auth/login")}
 PATH_VALUES = {
     "batch_id": "batch_id", "serial_id": "serial_id", "jti": "jti", "user_id": "user_id",
     "product_id": "product_id", "unit_id": "unit_id", "rule_set_id": "rule_set_id",
-    "defect_type": "defect_type", "limit_id": "limit_id",
+    "defect_type": "defect_type", "limit_id": "limit_id", "sample_id": "sample_id",
+    "approval_id": "approval_id",
 }
 # body fields: unit A's ids for id fields, harmless values for everything else
 BODY_VALUES = {
@@ -40,7 +41,8 @@ BODY_VALUES = {
     "x": ("value", 0), "y": ("value", 0), "w": ("value", 10), "h": ("value", 10),
     "ref_width": ("value", 100), "ref_height": ("value", 100),
     "password": ("value", "probe-password"), "buyer_email": ("value", "probe@example.com"),
-    "kind": ("value", "note"), "details": ("value", {}),
+    "kind": ("value", "note"), "details": ("value", {}), "action": ("value", "keep"),
+    "idem_key": ("value", "tenancy-probe-key"),
     "provenance": ("value", "buyer"), "source_text": ("value", "probe spec"),
     "rules": ("value", [{"defect_type": "stain", "action": "reject",
                          "max_area_pct": "2.000000"}]),
