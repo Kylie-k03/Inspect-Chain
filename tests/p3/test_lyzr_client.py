@@ -8,6 +8,7 @@ import ast
 import json
 import logging
 import os
+import re
 import socket
 import threading
 from pathlib import Path
@@ -54,7 +55,7 @@ def isolated(monkeypatch, tmp_path):
     monkeypatch.setattr(socket.socket, "connect", no_network)
     monkeypatch.setattr(socket, "create_connection", no_network)
     s = get_settings()
-    for name, value in {"DATA_DIR": tmp_path / "data", "DEMO_MODE": False, "LYZR_API_KEY": "k",
+    for name, value in {"DATA_DIR": tmp_path / "data", "DEMO_MODE": False, "LYZR_API_KEY": "fixture-key-0000",
                         "LYZR_BASE_URL": "https://lyzr.invalid", "LYZR_AGENT_ID_REVIEW": "ag-review",
                         "LYZR_AGENT_ID_RULE_DRAFTING": "ag-rules",
                         "LYZR_AGENT_ID_ADVISOR": "ag-advisor"}.items():
@@ -145,11 +146,218 @@ def test_unknown_agent_makes_no_call(fake):
     assert lc.call_lyzr("poet", FACTS, Out) is None and f.calls == []
 
 
-def test_the_unfilled_adapter_refuses_before_any_network():
-    """Until TODO(LYZR DOCS) is done the real lyzr_chat raises LyzrError, so call_lyzr gives None."""
-    with pytest.raises(lc.LyzrError, match="TODO"):
+# ---- the real adapter, offline (httpx MockTransport: no socket is opened) -----------------
+
+KEY = "sk-TEST-SECRET-9f8e7d"
+
+
+@pytest.fixture
+def lyzr_http(monkeypatch):
+    """Route lyzr_chat's httpx client to a handler; returns the list of captured requests."""
+    import httpx
+
+    monkeypatch.setattr(get_settings(), "LYZR_API_KEY", KEY)
+    seen, real_client = [], httpx.Client
+
+    def install(handler):
+        def recording(request):
+            seen.append(request)
+            return handler(request)
+
+        monkeypatch.setattr(httpx, "Client", lambda **kw: real_client(
+            transport=httpx.MockTransport(recording), **kw))
+        return seen
+    return install
+
+
+# The real Lyzr reply shape, exactly as saved from one live call (data/lyzr/raw_reply_sample.json).
+LYZR_SAMPLE = {"response": "{\"summary\":\"...\",\"count\":1}", "module_outputs": {}}
+
+
+def _reply(body):
+    import httpx
+    return lambda request: httpx.Response(200, json=body)
+
+
+def _ok(request):
+    return _reply(LYZR_SAMPLE)(request)
+
+
+def test_request_matches_the_documented_inference_chat_call(lyzr_http):
+    seen = lyzr_http(_ok)
+    reply = lc.lyzr_chat("ag-review", "SYSTEM TEXT", "FACTS (JSON, computed by code):\n{}", timeout=20)
+    assert reply == lc.LyzrReply(text=LYZR_SAMPLE["response"], credits=None)
+    req = seen[0]
+    assert req.method == "POST" and str(req.url) == "https://lyzr.invalid/v3/inference/chat/"
+    assert req.headers["x-api-key"] == KEY and "authorization" not in req.headers
+    assert req.headers["content-type"] == "application/json"
+    body = json.loads(req.content)
+    assert set(body) == {"user_id", "agent_id", "session_id", "message"}
+    assert body["user_id"] == lc.LYZR_USER_ID == "inspect-chain-p3"
+    assert body["agent_id"] == "ag-review"
+    assert re.fullmatch(r"ag-review-[0-9a-f]{8}", body["session_id"])
+
+
+def test_base_url_trailing_slash_is_handled(lyzr_http, monkeypatch):
+    monkeypatch.setattr(get_settings(), "LYZR_BASE_URL", "https://lyzr.invalid/")
+    seen = lyzr_http(_ok)
+    lc.lyzr_chat("ag", "s", "m", timeout=1)
+    assert str(seen[0].url) == "https://lyzr.invalid/v3/inference/chat/"
+
+
+def test_every_call_gets_a_new_session_id(lyzr_http):
+    seen = lyzr_http(_ok)
+    for _ in range(3):
+        lc.lyzr_chat("ag-review", "s", "m", timeout=1)
+    sessions = [json.loads(r.content)["session_id"] for r in seen]
+    assert len(set(sessions)) == 3
+
+
+def test_user_id_is_never_personal():
+    assert "@" not in lc.LYZR_USER_ID and lc.check_outbound({"u": lc.LYZR_USER_ID}) is None
+
+
+def test_system_text_comes_first_then_facts_then_data(lyzr_http):
+    seen = lyzr_http(_ok)
+    assert call(data_text={"operator_notes": "lighting poor"}).count == 1
+    message = json.loads(seen[0].content)["message"]
+    system, _ = lc.build_message("review", FACTS, Out, {"operator_notes": "lighting poor"})
+    assert message.startswith(system)
+    assert message.index("Answer with ONE JSON object") < message.index("FACTS (JSON") \
+        < message.index("<<<DATA operator_notes>>>")
+
+
+# ---- the real reply format: {"response": "<text with JSON>", "module_outputs": {}} ------------
+
+def test_the_real_sample_parses_and_validates(lyzr_http):
+    seen = lyzr_http(_ok)
+    assert call() == Out(summary="...", count=1) and len(seen) == 1
+
+
+def test_a_fenced_response_still_parses(lyzr_http):
+    fenced = {**LYZR_SAMPLE, "response": "Here you go:\n```json\n" + LYZR_SAMPLE["response"] + "\n```"}
+    lyzr_http(_reply(fenced))
+    assert call() == Out(summary="...", count=1)
+
+
+def test_module_outputs_and_other_fields_are_ignored():
+    body = {**LYZR_SAMPLE, "module_outputs": {"anything": [1, 2]}, "extra_field": "x"}
+    assert lc._extract_reply_text(body) == lc.LyzrReply(text=LYZR_SAMPLE["response"], credits=None)
+
+
+@pytest.mark.parametrize("body, why", [
+    ({"module_outputs": {}}, 'no "response" field'),
+    ([LYZR_SAMPLE], 'no "response" field'),
+    ({"response": {"summary": "...", "count": 1}, "module_outputs": {}}, "dict, not a string"),
+    ({"response": None}, "NoneType, not a string"),
+    ({"response": 1}, "int, not a string"),
+])
+def test_a_missing_or_non_string_response_is_a_clear_error(lyzr_http, caplog, body, why):
+    with pytest.raises(lc.LyzrError, match=why):
+        lc._extract_reply_text(body)
+    seen = lyzr_http(_reply(body))
+    with caplog.at_level(logging.WARNING, logger="inspect_chain.lyzr"):
+        assert call() is None
+    assert len(seen) == 2 and why in caplog.text  # LyzrError: retried once, then None
+
+
+def test_a_response_that_is_not_json_gives_none(lyzr_http, caplog):
+    seen = lyzr_http(_reply({"response": "Sorry, I cannot answer that.", "module_outputs": {}}))
+    with caplog.at_level(logging.WARNING, logger="inspect_chain.lyzr"):
+        assert call() is None
+    assert len(seen) == 2 and "outcome=bad_json" in caplog.text
+
+
+def test_an_unknown_field_in_the_reply_json_is_rejected_by_the_schema(lyzr_http, caplog):
+    body = {"response": '{"summary":"...","count":1,"dispatch":"ready"}', "module_outputs": {}}
+    seen = lyzr_http(_reply(body))
+    with caplog.at_level(logging.WARNING, logger="inspect_chain.lyzr"):
+        assert call() is None
+    assert len(seen) == 2 and "outcome=schema" in caplog.text
+
+
+def test_the_reply_reports_no_credits(lyzr_http):
+    lyzr_http(_ok)
+    assert lc.lyzr_chat("ag", "s", "m", timeout=1).credits is None
+
+
+def test_http_timeout_becomes_lyzr_timeout(lyzr_http):
+    import httpx
+
+    def slow(request):
+        raise httpx.ReadTimeout("read timed out", request=request)
+
+    lyzr_http(slow)
+    with pytest.raises(lc.LyzrTimeout):
+        lc.lyzr_chat("ag", "s", "m", timeout=20)
+
+
+def test_http_429_becomes_rate_limited_and_500_an_error(lyzr_http):
+    import httpx
+
+    lyzr_http(lambda r: httpx.Response(429, text="slow down"))
+    with pytest.raises(lc.LyzrRateLimited):
         lc.lyzr_chat("ag", "s", "m", timeout=1)
-    assert call() is None
+    lyzr_http(lambda r: httpx.Response(500, text="oops"))
+    with pytest.raises(lc.LyzrError, match="HTTP 500"):
+        lc.lyzr_chat("ag", "s", "m", timeout=1)
+
+
+def test_a_non_json_200_is_an_error(lyzr_http):
+    import httpx
+
+    lyzr_http(lambda r: httpx.Response(200, text="<html>"))
+    with pytest.raises(lc.LyzrError, match="not JSON"):
+        lc.lyzr_chat("ag", "s", "m", timeout=1)
+
+
+@pytest.mark.parametrize("status", [401, 429, 500])
+def test_the_key_never_appears_in_exceptions_or_logs(lyzr_http, caplog, status):
+    import httpx
+
+    lyzr_http(lambda r: httpx.Response(status, text=f"bad key {KEY} for {r.headers['x-api-key']}"))
+    with pytest.raises(Exception) as e:
+        lc.lyzr_chat("ag", "s", "m", timeout=1)
+    assert KEY not in str(e.value) and "[redacted]" in str(e.value)
+    with caplog.at_level(logging.INFO, logger="inspect_chain.lyzr"):
+        call()
+    assert KEY not in caplog.text and caplog.text
+
+
+def test_the_key_is_not_in_a_timeout_message(lyzr_http):
+    import httpx
+
+    def slow(request):
+        raise httpx.ConnectTimeout(f"timeout {KEY}", request=request)
+
+    lyzr_http(slow)
+    with pytest.raises(lc.LyzrTimeout) as e:
+        lc.lyzr_chat("ag", "s", "m", timeout=1)
+    assert KEY not in str(e.value) and e.value.__cause__ is None
+
+
+def test_raw_reply_sample_has_no_key(monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "LYZR_API_KEY", KEY)
+    reply = {"response": f"echo {KEY}", "x-api-key": KEY, "meta": {"api_key": KEY, "n": [KEY, 1]},
+             "credits": 2}
+    path = lc.save_raw_reply_for_inspection(reply, tmp_path / "raw.json")
+    text = path.read_text(encoding="utf-8")
+    assert KEY not in text and json.loads(text) == {"response": "echo [redacted]",
+                                                    "meta": {"n": ["[redacted]", 1]}, "credits": 2}
+    default = lc.save_raw_reply_for_inspection({"a": 1})
+    assert default == get_settings().DATA_DIR / "lyzr" / "raw_reply_sample.json"
+
+
+def test_raw_reply_saver_is_never_called_by_app_code():
+    app = Path(lc.__file__).resolve().parents[1]
+    users = []
+    for src in app.rglob("*.py"):
+        tree = ast.parse(src.read_text(encoding="utf-8"))
+        for n in ast.walk(tree):
+            name = getattr(n, "attr", None) or getattr(n, "id", None)
+            if name == "save_raw_reply_for_inspection":
+                users.append(src.name)
+    assert users == [], users  # only defined (a def is not a Name/Attribute), never used
 
 
 # ---- outbound guard ---------------------------------------------------------------------
@@ -406,10 +614,27 @@ def test_client_imports_no_signing_or_image_code():
 
 # ---- live (opt-in, costs credits) -------------------------------------------------------
 
-@pytest.mark.skipif(os.environ.get("RUN_LYZR_LIVE") != "1" or not os.environ.get("LYZR_API_KEY"),
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.skipif(os.environ.get("RUN_LYZR_LIVE") != "1" or not get_settings().LYZR_API_KEY,
                     reason="live Lyzr call: set RUN_LYZR_LIVE=1 and LYZR_API_KEY (costs credits)")
 def test_live_call_returns_validated_json(monkeypatch):
-    """Task 4 'Done when': a real call returns validated JSON. Needs lyzr_chat filled in."""
+    """Task 4 'Done when': ONE real call (retries=0) to the review agent returns validated
+    JSON (about 0.04 credits, measured once). The raw 200 body is also saved to
+    data/lyzr/raw_reply_sample.json (key removed) in case the reply format changes."""
     monkeypatch.undo()  # real settings and real network for this one test
-    out = lc.call_lyzr("review", FACTS, Out)
-    assert isinstance(out, Out)
+    captured: list = []
+    real_extract = lc._extract_reply_text
+
+    def capture(response_json):
+        captured.append(response_json)
+        return real_extract(response_json)
+
+    monkeypatch.setattr(lc, "_extract_reply_text", capture)
+    facts = {"batch_id": "B-LIVE", "scanned": 3, "fail": 1}
+    out = lc.call_lyzr("review", facts, Out, retries=0)
+    assert captured, "no 200 reply came back: see the inspect_chain.lyzr log lines"
+    path = lc.save_raw_reply_for_inspection(captured[0], ROOT / "data" / "lyzr" / "raw_reply_sample.json")
+    print(f"raw reply saved to {path}")
+    assert isinstance(out, Out), "the reply did not validate: see the inspect_chain.lyzr log lines"

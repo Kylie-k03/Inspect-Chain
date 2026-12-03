@@ -28,7 +28,12 @@ Rules (spec Section 06 Task 4, CONTEXT.md rule 5, C-014):
     template is used. Rule drafting is not number-guarded (its numbers come from the buyer's
     spec text and the owner confirms every rule before it is saved).
 
-All Lyzr-specific code is in the LYZR ADAPTER section (lyzr_chat), marked TODO(LYZR DOCS).
+All Lyzr-specific code is in the LYZR ADAPTER section (lyzr_chat, _extract_reply_text).
+Reply format (from one real reply): {"response": "<the agent's text>", "module_outputs": {...}};
+the text in "response" holds the JSON. The body reports no credits, so credits is None.
+Cost: about 0.04 credits per call, MEASURED from one call (dashboard 20 -> 19.96); a single
+measurement, not a guarantee. Still TODO(LYZR DOCS): the status and body Lyzr returns for
+exhausted credits.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ import contextvars
 import json
 import logging
 import re
+import secrets
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -98,49 +104,104 @@ class LyzrReply:
     credits: int | None  # credits this call used, if Lyzr reports it; None if unknown
 
 
-# TODO(LYZR DOCS): path of the agent chat endpoint, relative to LYZR_BASE_URL, and its method.
-LYZR_CHAT_PATH: str | None = None
-# TODO(LYZR DOCS): name of the auth header and the format of its value ("{key}" = API key).
-LYZR_AUTH_HEADER: str | None = None
-LYZR_AUTH_VALUE: str | None = None
+# Lyzr Agent API, inference chat (not the A2A protocol):
+#   POST {LYZR_BASE_URL}/v3/inference/chat/   headers: Content-Type: application/json, x-api-key
+#   body: {"user_id", "agent_id", "session_id", "message"}
+LYZR_CHAT_PATH = "/v3/inference/chat/"  # the trailing slash is part of the documented path
+LYZR_AUTH_HEADER = "x-api-key"
+LYZR_AUTH_VALUE = "{key}"  # the bare key, no "Bearer"
+# Fixed and NON-PERSONAL on purpose: never an e-mail or a name (no personal data to Lyzr).
+LYZR_USER_ID = "inspect-chain-p3"
+
+
+def _redact(text: str) -> str:
+    """The API key never appears in a log line or an exception message."""
+    key = get_settings().LYZR_API_KEY
+    return text.replace(key, "[redacted]") if key else text
+
+
+def _new_session_id(agent_id: str) -> str:
+    """A new session for every call, so no earlier conversation carries over."""
+    return f"{agent_id}-{secrets.token_hex(4)}"
+
+
+def _extract_reply_text(response_json: Any) -> LyzrReply:
+    """The reply text from a 200 response body: the string in "response".
+
+    Shape seen in a real reply: {"response": "<text holding the JSON>", "module_outputs": {}}.
+    Only "response" is read (module_outputs and any other field are ignored); the JSON inside
+    it is extracted and validated by call_lyzr. The body reports no credits: credits=None.
+    """
+    if not isinstance(response_json, dict) or "response" not in response_json:
+        raise LyzrError('Lyzr reply has no "response" field')
+    text = response_json["response"]
+    if not isinstance(text, str):
+        raise LyzrError(f'Lyzr reply "response" is {type(text).__name__}, not a string')
+    return LyzrReply(text=text, credits=None)
 
 
 def lyzr_chat(agent_id: str, system: str, message: str, *, timeout: float) -> LyzrReply:
     """Send one message to one Lyzr agent and return its reply text.
 
-    Raises LyzrTimeout, LyzrRateLimited, LyzrCreditsExhausted or LyzrError; never returns a
-    partial reply. Refuses before any network traffic until the TODO(LYZR DOCS) items are set.
+    Lyzr's chat API has no separate system field, so the system text goes first in the one
+    message string, then the facts and data blocks (already in `message`).
+    Raises LyzrTimeout, LyzrRateLimited, LyzrCreditsExhausted or LyzrError, with the API key
+    removed from every message; never returns a partial reply.
     """
-    if not (LYZR_CHAT_PATH and LYZR_AUTH_HEADER and LYZR_AUTH_VALUE):
-        raise LyzrError("lyzr_chat is not filled in from Lyzr's docs yet (TODO(LYZR DOCS))")
     import httpx
 
     s = get_settings()
-    url = s.LYZR_BASE_URL.rstrip("/") + "/" + LYZR_CHAT_PATH.lstrip("/")
-    headers = {LYZR_AUTH_HEADER: LYZR_AUTH_VALUE.format(key=s.LYZR_API_KEY)}
-    # TODO(LYZR DOCS): request body. Needs the field names for: the agent id (agent_id), the
-    # message (message), any required user/session id (use a NEW session per call so no
-    # earlier data carries over), and a per-call system/instruction field if Lyzr has one.
-    # If it has none, put `system` first in the message, before the facts.
-    body: dict[str, Any] = {}
-    if not body:
-        raise LyzrError("lyzr_chat request body is not filled in (TODO(LYZR DOCS))")
+    url = s.LYZR_BASE_URL.rstrip("/") + LYZR_CHAT_PATH
+    headers = {"Content-Type": "application/json",
+               LYZR_AUTH_HEADER: LYZR_AUTH_VALUE.format(key=s.LYZR_API_KEY)}
+    body = {
+        "user_id": LYZR_USER_ID,
+        "agent_id": agent_id,
+        "session_id": _new_session_id(agent_id),
+        "message": f"{system}\n\n{message}",  # no system field in the API: system text first
+    }
     try:
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(url, headers=headers, json=body)
     except httpx.TimeoutException as exc:
-        raise LyzrTimeout(str(exc)) from exc
+        raise LyzrTimeout(_redact(f"timed out after {timeout}s: {exc}")) from None
     except httpx.HTTPError as exc:
-        raise LyzrError(str(exc)) from exc
+        raise LyzrError(_redact(f"{type(exc).__name__}: {exc}")) from None
     if resp.status_code == 429:
-        raise LyzrRateLimited(resp.text[:200])
-    # TODO(LYZR DOCS): how Lyzr reports exhausted/insufficient credits (status code, body
-    # field) -> raise LyzrCreditsExhausted for it.
+        raise LyzrRateLimited(_redact(f"HTTP 429: {resp.text[:200]}"))
+    # TODO(LYZR DOCS): still unknown (not documented, not yet observed): the status code and
+    # body Lyzr returns for exhausted or insufficient credits. Until then such a reply falls
+    # into the generic HTTP error below (LyzrError: retried once, then None). When known,
+    # raise LyzrCreditsExhausted for it here, so it is never retried.
     if resp.status_code >= 400:
-        raise LyzrError(f"HTTP {resp.status_code}: {resp.text[:200]}")
-    # TODO(LYZR DOCS): the response field holding the reply text, and the header/field (if
-    # any) reporting credits used by this call.
-    raise LyzrError("lyzr_chat response parsing is not filled in (TODO(LYZR DOCS))")
+        raise LyzrError(_redact(f"HTTP {resp.status_code}: {resp.text[:200]}"))
+    try:
+        response_json = resp.json()
+    except ValueError:
+        raise LyzrError(_redact(f"HTTP {resp.status_code}: body is not JSON")) from None
+    return _extract_reply_text(response_json)
+
+
+def save_raw_reply_for_inspection(reply_json: Any, path: Path | None = None) -> Path:
+    """DEBUG ONLY: write one raw reply so its true shape can be read. Called only from the
+    live test (tests/p3/test_lyzr_client.py), never from production code. The API key, and any
+    field whose name mentions a key/token/secret/authorization, are removed first."""
+    key = get_settings().LYZR_API_KEY
+    secretish = re.compile(r"key|token|secret|authori[sz]ation|password", re.I)
+
+    def scrub(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: scrub(x) for k, x in v.items() if not secretish.search(str(k))}
+        if isinstance(v, list):
+            return [scrub(x) for x in v]
+        if isinstance(v, str) and key:
+            return v.replace(key, "[redacted]")
+        return v
+
+    path = path or get_settings().DATA_DIR / "lyzr" / "raw_reply_sample.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(scrub(reply_json), indent=2, ensure_ascii=False), encoding="utf-8")
+    return path
 
 
 # ===================================================================================== #
@@ -345,6 +406,7 @@ def lyzr_run(agent: str) -> Iterator[dict[str, int]]:
 def _log(agent: str, attempt: int, outcome: str, credits: int | None = None, ms: int = 0,
          detail: str = "") -> None:
     level = logging.INFO if outcome == "ok" else logging.WARNING
+    detail = _redact(detail)
     log.log(level, "lyzr call agent=%s attempt=%d outcome=%s credits=%s ms=%d%s", agent, attempt,
             outcome, credits, ms, f" detail={detail}" if detail else "")
 
