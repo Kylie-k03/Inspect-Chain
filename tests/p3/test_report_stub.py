@@ -50,11 +50,15 @@ def test_reachable_through_the_package():
     assert m["batch_id"] == "B-014" and "STUB" in m["generator"]
 
 
-def test_real_implementation_is_not_shipped_yet(monkeypatch):
+def test_the_flag_switches_between_stub_and_real(monkeypatch):
+    from backend.app.core.switch import module_name
+
+    assert module_name("report") == "backend.app.services.report.stub"
     monkeypatch.setattr(get_settings(), "USE_STUBS_REPORT", False)
-    with pytest.raises(DomainError) as e:
-        report.manifest("B-014")
-    assert e.value.code.value == "NOT_IMPLEMENTED"
+    assert module_name("report") == "backend.app.services.report.impl"
+    with pytest.raises(DomainError) as e:  # the real code reads the database: unknown batch
+        report.manifest("B-NOT-THERE")
+    assert e.value.code.value == "NOT_FOUND"
 
 
 # ---- manifest ------------------------------------------------------------------------------
