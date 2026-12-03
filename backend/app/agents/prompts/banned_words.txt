@@ -1,0 +1,7 @@
+# Words the review agent's text may never contain (CONTEXT.md wording rule). One per line.
+verified
+certified
+immutable
+defect-free
+guaranteed
+fraud-proof

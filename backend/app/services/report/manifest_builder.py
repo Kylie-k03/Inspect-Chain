@@ -38,6 +38,13 @@ MANIFEST_STATUSES = ("complete", "signed", "amended")  # an open batch may still
 NO_LIMITS_REASON = "buyer dispatch limits are not set on this batch"  # same text as dispatch.for_batch
 
 
+def is_override(record: dict[str, Any]) -> bool:
+    """A person changed a definite AI call (PASS or FAIL). Deciding an UNSURE item is not an
+    override: those are counted as unsure_resolved. Shared with the review tools."""
+    o = record["human_override"]
+    return record["ai_verdict"] != "unsure" and bool(o) and o["decision"] != record["ai_verdict"]
+
+
 def _flags(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Audit flags in a fixed order; only the ones that occurred."""
     image_counts = Counter(r["image_sha256_full"] for r in records)
@@ -85,8 +92,7 @@ def build_manifest(batch: Batch, records: list[dict[str, Any]]) -> dict[str, Any
 
     recs = sorted(records, key=lambda r: r["serial_id"])
     final = Counter(r["final_verdict"] for r in recs)
-    overrides = sum(1 for r in recs if r["ai_verdict"] != "unsure" and r["human_override"]
-                    and r["human_override"]["decision"] != r["ai_verdict"])
+    overrides = sum(1 for r in recs if is_override(r))
 
     fields: dict[str, Any] = {
         "seeded": bool(batch.seeded),

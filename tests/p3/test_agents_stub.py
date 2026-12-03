@@ -29,11 +29,17 @@ def test_reachable_through_the_package():
     assert isinstance(r, BatchReview) and r.batch_id == "B-014" and r.source == "stub"
 
 
-def test_real_agent_is_not_shipped_yet(monkeypatch):
+def test_the_flag_switches_between_stub_and_real(monkeypatch):
+    from backend.app.core.switch import module_name
+    from backend.app.services.trust.testing import ensure_tables
+
+    ensure_tables()
+    assert module_name("agents") == "backend.app.agents.stub"
     monkeypatch.setattr(get_settings(), "USE_STUBS_AGENTS", False)
-    with pytest.raises(DomainError) as e:
-        agents.review("B-014")
-    assert e.value.code.value == "NOT_IMPLEMENTED"
+    assert module_name("agents") == "backend.app.agents.impl"
+    with pytest.raises(DomainError) as e:  # the real agent reads the database: unknown batch
+        agents.review("B-NOT-THERE")
+    assert e.value.code.value == "NOT_FOUND"
 
 
 def test_review_is_fixed_and_deterministic():
