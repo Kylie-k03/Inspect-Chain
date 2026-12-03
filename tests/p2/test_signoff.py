@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from backend.app.config import get_settings
+from backend.app.core import switch
 from backend.app.core.errors import DomainError
 from backend.app.core.rbac import Principal, Role
 from backend.app.db.models_core import Batch, RuleSetRow, Scan, SignatureRow
@@ -103,7 +104,9 @@ def test_key_cannot_be_unlocked_with_another_password(world, env):
 # ---- signing ------------------------------------------------------------------------------
 
 def test_sign_locks_the_batch_and_the_signature_verifies(world, env, monkeypatch):
-    monkeypatch.setattr(get_settings(), "USE_STUBS_REPORT", False)  # no report builder (impl not shipped)
+    def no_builder(batch_id):  # the "no report builder" path, whatever P3 has shipped
+        raise DomainError("NOT_IMPLEMENTED", "report builder not shipped")
+    monkeypatch.setattr(report, "build", no_builder)
     r = _sign(world)
     assert r.status_code == 200, r.text
     out = r.json()
@@ -166,9 +169,11 @@ def test_failures_leave_no_half_signed_batch(world, env, monkeypatch, setup, cod
     elif setup == "float_manifest":
         monkeypatch.setattr(report, "manifest", lambda b: {"batch_id": b, "defect_rate": 0.1})
     elif setup == "manifest_missing":
-        monkeypatch.undo()  # back to the real switch, on the real (missing) report impl
+        monkeypatch.undo()  # back to the real switch...
         monkeypatch.setattr(vision, "pending_scans", lambda b: [])
-        monkeypatch.setattr(get_settings(), "USE_STUBS_REPORT", False)  # report/impl.py not shipped
+        real = switch.module_name  # ...with the report area pointing at a module that does not exist
+        monkeypatch.setattr(switch, "module_name", lambda area, use_stub=None:
+                            "backend.app.services.report.not_shipped" if area == "report" else real(area, use_stub))
     elif setup == "manifest_crash":
         def crash(b):
             raise RuntimeError("report bug")
