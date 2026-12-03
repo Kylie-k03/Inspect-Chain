@@ -1,7 +1,9 @@
 """agents/batch_review.py (P3 Task 5): the plan-then-run Batch Review Agent.
 
 Lyzr is a fake (lyzr_chat replaced); tests/p3/conftest.py blocks the real network. One test per
-spec "Cases that break", plus the Done-when on seeded B-014.
+spec "Cases that break", plus the Done-when on seeded B-014. Replies use Lyzr's strict wire
+shape: all four fields in every reply (plan: summary "", findings [], recommendation "";
+report: steps []).
 """
 
 from __future__ import annotations
@@ -23,22 +25,38 @@ from backend.app.core.errors import DomainError
 from backend.app.db.models_buyer import ReviewTrace
 from backend.app.db.models_core import Batch
 from backend.app.db.session import SessionLocal, WriteSession
-from backend.app.services.trust.testing import ensure_tables as testing_tables
 from backend.app.services.trust import testing
 from backend.app.services.trust.append import append_record, records_for_batch
+from backend.app.services.trust.testing import ensure_tables as testing_tables
 from tests.fixtures import draft, sha
 
 ROOT = Path(__file__).resolve().parents[2]
 B014 = "B-014"
 
-PLAN_OK = {"steps": [{"tool": "override_stats", "args": {}, "why": "overrides"},
-                     {"tool": "find_duplicates", "args": {}, "why": "duplicates"}]}
-REPORT_OK = {
-    "summary": "op3 changed 2 of 5 AI FAIL calls to PASS (40%). 3 scan(s) reuse a photo.",
-    "findings": [
-        {"code": "HIGH_OVERRIDE_RATE", "detail": "op3 overrode 40% of AI FAIL calls.", "tool": "override_stats"},
-        {"code": "DUPLICATE_IMAGES", "detail": "3 duplicate scans by op3.", "tool": "find_duplicates"}],
-    "recommendation": "hold"}
+
+def step(tool, serial_id="", limit="", why="check"):
+    return {"tool": tool, "serial_id": serial_id, "limit": limit, "why": why}
+
+
+def plan(*steps, summary="", findings=(), recommendation=""):
+    return {"steps": list(steps), "summary": summary, "findings": list(findings),
+            "recommendation": recommendation}
+
+
+def report(summary, findings=(), recommendation="hold", steps=()):
+    return {"steps": list(steps), "summary": summary, "findings": list(findings),
+            "recommendation": recommendation}
+
+
+def finding(code, detail, tool=""):
+    return {"code": code, "detail": detail, "tool": tool}
+
+
+PLAN_OK = plan(step("override_stats", why="overrides"), step("find_duplicates", why="duplicates"))
+REPORT_OK = report(
+    "op3 changed 2 of 5 AI FAIL calls to PASS (40%). 3 scan(s) reuse a photo.",
+    [finding("HIGH_OVERRIDE_RATE", "op3 overrode 40% of AI FAIL calls.", "override_stats"),
+     finding("DUPLICATE_IMAGES", "3 duplicate scans by op3.", "find_duplicates")])
 
 
 class FakeLyzr:
@@ -139,26 +157,117 @@ def test_agents_review_goes_through_the_switch(b014, fake):
     assert agents.review(b014).source == "lyzr"
 
 
-# ---- spec "Cases that break" ---------------------------------------------------------------
+# ---- the strict wire shape ----------------------------------------------------------------
 
-def test_a_tool_request_for_another_batch_uses_the_session_batch(b014, fake):
-    plan = {"steps": [{"tool": "batch_summary", "args": {"batch_id": "B-OTHER"}},
-                      {"tool": "get_scan", "args": {"batch_id": "B-OTHER", "serial_id": "B014-0057"}}]}
-    f = fake(plans=[plan])
+def test_the_system_text_describes_the_flat_shape_for_both_calls(b014, fake):
+    f = fake()
+    br.review(b014)
+    for call in f.calls:
+        schema = call["system"]
+        for field in ('"steps"', '"summary"', '"findings"', '"recommendation"', '"serial_id"', '"limit"'):
+            assert field in schema, (call["task"], field)
+        assert '"args"' not in schema
+
+
+def test_the_schema_in_the_prompt_file_matches_the_code():
+    """The schema pasted into Lyzr Studio must describe exactly what the code accepts."""
+    import re as _re
+
+    text = br.PROMPT_FILE.read_text(encoding="utf-8")
+    schema = json.loads(_re.search(r"```json\n(.*?)\n```", text, _re.S).group(1))
+    top = set(br.PlanReply.model_fields)
+    assert top == set(br.ReportReply.model_fields) == set(schema["properties"]) == set(schema["required"])
+    step_schema = schema["properties"]["steps"]["items"]
+    assert set(br.WireStep.model_fields) == set(step_schema["properties"]) == set(step_schema["required"])
+    find_schema = schema["properties"]["findings"]["items"]
+    assert set(br.WireFinding.model_fields) == set(find_schema["properties"]) == set(find_schema["required"])
+    assert schema["additionalProperties"] is step_schema["additionalProperties"] \
+        is find_schema["additionalProperties"] is False
+
+
+def test_empty_serial_id_and_limit_mean_no_argument(b014, fake):
+    fake(plans=[plan(step("closest_calls"), step("closest_calls", limit="2"),
+                     step("get_scan", serial_id="B014-0057"))])
     br.review(b014)
     tool_rows = [t for t in traces() if t.kind == "tool"]
+    assert [json.loads(t.args_json) for t in tool_rows] == [{}, {"limit": "2"}, {"serial_id": "B014-0057"}]
+    assert len(json.loads(tool_rows[0].output_json)["calls"]) == 5  # default limit
+    assert len(json.loads(tool_rows[1].output_json)["calls"]) == 2
+
+
+def test_a_plan_reply_with_leftover_report_fields_is_accepted(b014, fake):
+    leftover = plan(step("override_stats"), summary="I will look at overrides.",
+                    findings=[finding("EARLY_GUESS", "maybe overrides")], recommendation="hold")
+    f = fake(plans=[leftover])
+    r = br.review(b014)
+    assert f.tasks() == ["plan", "report"] and r.source == "lyzr"
+    assert [t.tool for t in traces() if t.kind == "tool"] == ["override_stats"]
+    assert "EARLY_GUESS" not in codes(r)
+
+
+def test_a_report_reply_with_leftover_steps_is_accepted(b014, fake):
+    fake(reports=[report(REPORT_OK["summary"], REPORT_OK["findings"], steps=[step("get_scan", "B014-0001")])])
+    r = br.review(b014)
+    assert r.source == "lyzr" and [t.tool for t in traces() if t.kind == "tool"] == \
+        ["override_stats", "find_duplicates"]  # leftover steps are not run
+
+
+@pytest.mark.parametrize("broken", [
+    {k: v for k, v in PLAN_OK.items() if k != "summary"},  # missing field
+    {**PLAN_OK, "steps": [{k: v for k, v in step("override_stats").items() if k != "limit"}]},
+    {**PLAN_OK, "steps": [{**step("override_stats"), "args": {}}]},  # unknown field in a step
+    {**PLAN_OK, "extra": 1},  # unknown top-level field
+    plan(),  # no steps
+    {**PLAN_OK, "recommendation": "ship it"},
+])
+def test_a_broken_plan_reply_gives_the_template(b014, fake, broken):
+    f = fake(plans=[broken, broken])
+    r = br.review(b014)
+    assert r.source == "template" and f.tasks() == ["plan", "plan"]  # one retry, no report call
+
+
+@pytest.mark.parametrize("broken", [
+    {k: v for k, v in REPORT_OK.items() if k != "steps"},  # missing field
+    {**REPORT_OK, "recommendation": ""},  # empty recommendation
+    {**REPORT_OK, "recommendation": "approve"},
+    {**REPORT_OK, "summary": ""},
+    {**REPORT_OK, "summary": "   "},
+    {**REPORT_OK, "findings": [finding("lower case", "x")]},
+    {**REPORT_OK, "findings": [{"code": "X", "detail": "x"}]},  # finding missing "tool"
+])
+def test_a_broken_report_reply_gives_the_template(b014, fake, broken):
+    f = fake(reports=[broken, broken])
+    r = br.review(b014)
+    assert r.source == "template" and f.tasks() == ["plan", "report", "report"]
+
+
+def test_an_empty_finding_tool_becomes_none(b014, fake):
+    fake(reports=[report(REPORT_OK["summary"], [finding("HIGH_OVERRIDE_RATE", "op3 at 40%.", "")])])
+    r = br.review(b014)
+    assert r.findings[0].tool is None
+
+
+# ---- spec "Cases that break" ---------------------------------------------------------------
+
+def test_a_batch_id_cannot_be_requested_and_scans_stay_in_the_session_batch(b014, fake):
+    """The wire shape has no batch_id: a step carrying one is rejected. A serial of another
+    batch is looked up in the session batch only, so it is not found."""
+    other = "B-BR-OTHER"
+    testing.make_open_batch(other, unit_id="U-BR", product_id="P-BR", size=1)
+    append_record(other, draft(batch_id=other, serial_id=f"{other}-0001", model_version="pm-test",
+                               image_sha256_full=sha("other")), "idem-br-other")
+    with_batch = {**PLAN_OK, "steps": [{**step("batch_summary"), "batch_id": other}]}
+    f = fake(plans=[with_batch, plan(step("batch_summary"), step("get_scan", serial_id=f"{other}-0001"))])
+    br.review(b014)
+    assert f.tasks() == ["plan", "plan", "report"]  # the first plan was rejected
+    tool_rows = [t for t in traces() if t.kind == "tool"]
     assert json.loads(tool_rows[0].output_json)["batch_id"] == b014
-    assert json.loads(tool_rows[1].output_json)["found"] is True
-    assert all("B-OTHER" not in (t.args_json or "") for t in tool_rows)
-    assert "B-OTHER" not in f.calls[1]["message"]
+    assert json.loads(tool_rows[1].output_json)["found"] is False
 
 
 def test_unknown_tools_and_invalid_args_are_skipped_and_logged(b014, fake):
-    plan = {"steps": [{"tool": "delete_batch", "args": {}},
-                      {"tool": "closest_calls", "args": {"limit": "99"}},
-                      {"tool": "get_scan", "args": {}},
-                      {"tool": "override_stats", "args": {}}]}
-    fake(plans=[plan])
+    fake(plans=[plan(step("delete_batch"), step("closest_calls", limit="99"),
+                     step("get_scan"), step("override_stats"))])
     r = br.review(b014)
     skipped = [(t.tool, json.loads(t.output_json)["reason"]) for t in traces() if t.kind == "skipped"]
     assert skipped == [("delete_batch", "unknown tool"), ("closest_calls", "invalid args"),
@@ -187,8 +296,8 @@ def _attack_batch() -> tuple[str, str]:
 
 def test_operator_notes_never_enter_the_prompt_as_instructions(fake):
     bid, serial = _attack_batch()
-    report = {"summary": f"{serial} was changed to PASS by op5.", "findings": [], "recommendation": "hold"}
-    f = fake(plans=[{"steps": [{"tool": "get_scan", "args": {"serial_id": serial}}]}], reports=[report])
+    f = fake(plans=[plan(step("get_scan", serial_id=serial))],
+             reports=[report(f"{serial} was changed to PASS by op5.")])
     br.review(bid)
     plan_call, report_call = f.calls
     assert ATTACK not in plan_call["message"] and ATTACK not in plan_call["system"]
@@ -207,10 +316,9 @@ def test_agent_says_ready_while_dispatch_says_hold_dispatch_wins_and_both_are_ke
 
 
 def test_the_loop_runs_at_most_four_steps(b014, fake):
-    plan = {"steps": [{"tool": t, "args": {}} for t in
-                      ("batch_summary", "override_stats", "find_duplicates", "lighting_and_capture_stats",
-                       "second_opinion_stats", "closest_calls")]}
-    fake(plans=[plan])
+    fake(plans=[plan(*(step(t) for t in ("batch_summary", "override_stats", "find_duplicates",
+                                         "lighting_and_capture_stats", "second_opinion_stats",
+                                         "closest_calls")))])
     br.review(b014)
     assert [t.tool for t in traces() if t.kind == "tool"] == \
         ["batch_summary", "override_stats", "find_duplicates", "lighting_and_capture_stats"]
@@ -280,8 +388,7 @@ def test_an_invented_number_gives_the_template(b014, fake):
 
 
 def test_an_invented_number_in_a_finding_gives_the_template(b014, fake):
-    bad = {**REPORT_OK, "findings": [{"code": "X", "detail": "12 scans were blurry.", "tool": None}]}
-    fake(reports=[bad])
+    fake(reports=[{**REPORT_OK, "findings": [finding("X", "12 scans were blurry.")]}])
     assert br.review(b014).source == "template"
 
 
@@ -291,11 +398,6 @@ def test_a_banned_word_gives_the_template(b014, fake):
     assert r.source == "template"
     why = json.loads(next(t for t in traces() if t.kind == "guard_rejected").output_json)
     assert why["banned"] == ["verified"]
-
-
-def test_a_report_that_breaks_the_schema_gives_the_template(b014, fake):
-    fake(reports=[{**REPORT_OK, "findings": [{"code": "lower case", "detail": "x", "tool": None}]}] * 2)
-    assert br.review(b014).source == "template"
 
 
 # ---- DEMO_MODE ---------------------------------------------------------------------------
@@ -336,18 +438,17 @@ def test_unknown_or_unsafe_batch_is_refused(bad, code):
 
 # ---- Done when ----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("plan, report", [
-    ({"steps": [{"tool": "closest_calls", "args": {}}]},
-     {"summary": "Batch B-014 is on HOLD.", "findings": [], "recommendation": "hold"}),
-    ({"steps": []}, {"summary": "Nothing to add.", "findings": [], "recommendation": "ready"}),
+@pytest.mark.parametrize("the_plan, the_report", [
+    (plan(step("closest_calls")), report("Batch B-014 is on HOLD.")),
+    (plan(step("second_opinion_stats")), report("Nothing to add.", recommendation="ready")),
     (PLAN_OK, REPORT_OK),
 ])
-def test_b014_always_reports_op3_at_40_percent_and_the_duplicates(b014, fake, plan, report):
+def test_b014_always_reports_op3_at_40_percent_and_the_duplicates(b014, fake, the_plan, the_report):
     """Done when: found every time, whatever tools the agent picks or misses."""
     for _ in range(3):
         with WriteSession.begin() as s:
             s.execute(delete(ReviewTrace))
-        fake(plans=[plan], reports=[report])
+        fake(plans=[the_plan], reports=[the_report])
         r = br.review(b014)
         assert r.source == "lyzr"
         by_code = {f.code: f for f in r.findings}

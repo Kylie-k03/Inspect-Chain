@@ -31,9 +31,9 @@ import logging
 import re
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 
 from ..config import get_settings
@@ -78,29 +78,62 @@ PROMPTS = _prompt_sections()
 PROMPT_VERSION = hashlib.sha256(PROMPT_FILE.read_bytes()).hexdigest()[:16]
 
 
-# ---- what Lyzr must return (one Structured Output object covers both calls) ---------------
+# ---- what Lyzr returns ---------------------------------------------------------------------
+# Lyzr's Structured Output panel is strict: every property is required and no other property
+# is allowed, so BOTH calls return all four fields in one flat shape:
+#   {"steps": [{"tool", "serial_id", "limit", "why"}], "summary", "findings": [{"code",
+#    "detail", "tool"}], "recommendation"}
+# The plan call fills "steps" (summary "", findings [], recommendation ""); the report call
+# fills the rest (steps []). Leftovers in the unused part are accepted and ignored.
+
+_WIRE = ConfigDict(extra="forbid", strict=True)
+_CODE = r"^[A-Z][A-Z0-9_]{0,63}$"
+
+
+class WireStep(BaseModel):
+    model_config = _WIRE
+    tool: str  # checked against TOOLS by the loop: an unknown tool skips the step, not the plan
+    serial_id: str  # "" when unused
+    limit: str  # "" when unused
+    why: str
+
+
+class WireFinding(BaseModel):
+    model_config = _WIRE
+    code: str = Field(pattern=_CODE)
+    detail: str
+    tool: str  # "" when no tool applies
+
 
 class PlanStep(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tool: str  # checked against TOOLS by the loop: unknown tools are skipped, not fatal
-    args: dict[str, Any] = {}  # validated per tool by the loop: bad args skip the step
-    why: str | None = None
+    """Internal form of a step: the tool and its arguments (only the non-empty ones)."""
+    tool: str
+    args: dict[str, str]
+    why: str
 
 
 class PlanReply(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    steps: list[PlanStep]
-    summary: str | None = None  # report fields are allowed (one schema) and ignored here
-    findings: list[dict[str, Any]] | None = None
-    recommendation: str | None = None
+    model_config = _WIRE
+    steps: list[WireStep] = Field(min_length=1)  # a plan with no step is no plan: template
+    summary: str  # leftover, ignored
+    findings: list[WireFinding]  # leftover, ignored
+    recommendation: Literal["", "ready", "hold", "re_inspect"]  # leftover, ignored
+
+    def plan_steps(self) -> list[PlanStep]:
+        return [PlanStep(tool=s.tool, why=s.why,
+                         args={k: v for k, v in (("serial_id", s.serial_id), ("limit", s.limit)) if v})
+                for s in self.steps]
 
 
 class ReportReply(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    summary: str
-    findings: list[ReviewFinding]
-    recommendation: DispatchDecision
-    steps: list[dict[str, Any]] | None = None  # plan field allowed (one schema) and ignored here
+    model_config = _WIRE
+    steps: list[WireStep]  # leftover, ignored
+    summary: str = Field(min_length=1, pattern=r"\S")  # must say something
+    findings: list[WireFinding]
+    recommendation: DispatchDecision  # "" is refused: template
+
+    def review_findings(self) -> list[ReviewFinding]:
+        return [ReviewFinding(code=f.code, detail=f.detail, tool=f.tool or None) for f in self.findings]
 
 
 def plan_payload(facts: dict[str, Any]) -> dict[str, Any]:
@@ -161,7 +194,7 @@ def _run_steps(plan: PlanReply, batch_id: str, trace: _Trace) -> list[dict[str, 
     if len(plan.steps) > MAX_STEPS:
         trace.add("plan_truncated", output={"steps_requested": len(plan.steps), "run": MAX_STEPS})
     outputs = []
-    for step in plan.steps[:MAX_STEPS]:  # hard cap
+    for step in plan.plan_steps()[:MAX_STEPS]:  # hard cap
         args = {k: v for k, v in step.args.items() if k != "batch_id"}  # session batch only
         if step.tool not in TOOLS:
             trace.add("skipped", step.tool, step.args, {"reason": "unknown tool"})
@@ -264,8 +297,9 @@ def review(batch_id: str) -> BatchReview:
         trace.add("fallback", None, None, {"source": "template"})
         trace.add("result", None, None, result)
     else:
-        agent_codes = {f.code for f in report.findings}
-        merged = list(report.findings) + [f for f in rules if f.code not in agent_codes]
+        agent_findings = report.review_findings()
+        agent_codes = {f.code for f in agent_findings}
+        merged = agent_findings + [f for f in rules if f.code not in agent_codes]
         decision = facts["dispatch"]["decision"]
         result = BatchReview(
             batch_id=batch_id, source="cached" if get_settings().DEMO_MODE else "lyzr",

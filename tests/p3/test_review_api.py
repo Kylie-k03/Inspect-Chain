@@ -46,8 +46,10 @@ class FakeLyzr:
     def __call__(self, agent_id, system, message, *, timeout):
         task = "plan" if '"task": "plan"' in message else "report"
         self.calls.append(task)
-        body = {"steps": []} if task == "plan" else \
-            {"summary": "Batch reviewed: dispatch is on hold.", "findings": [], "recommendation": "hold"}
+        step = {"tool": "override_stats", "serial_id": "", "limit": "", "why": "overrides"}
+        body = {"steps": [step], "summary": "", "findings": [], "recommendation": ""} if task == "plan" \
+            else {"steps": [], "summary": "Batch reviewed: dispatch is on hold.", "findings": [],
+                  "recommendation": "hold"}
         return lc.LyzrReply(text=json.dumps(body), credits=None)
 
 
