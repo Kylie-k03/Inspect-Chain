@@ -1,13 +1,12 @@
 """agents/lyzr_client.py (P3 Task 4 part 2). No test here touches the network: the adapter
 (lyzr_chat) is replaced by a fake, and sockets are blocked for every test in this file. The
-one live test is skipped unless RUN_LYZR_LIVE=1 and LYZR_API_KEY is set (it costs credits)."""
+live check of the review agent is scripts/live_review_once.py (it costs credits)."""
 
 from __future__ import annotations
 
 import ast
 import json
 import logging
-import os
 import re
 import socket
 import threading
@@ -610,31 +609,3 @@ def test_client_imports_no_signing_or_image_code():
     names |= {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     assert not [m for m in names if "sign" in m]
     assert not {"PIL", "cv2", "numpy", "torch", "requests"} & {m.split(".")[0] for m in names}
-
-
-# ---- live (opt-in, costs credits) -------------------------------------------------------
-
-ROOT = Path(__file__).resolve().parents[2]
-
-
-@pytest.mark.skipif(os.environ.get("RUN_LYZR_LIVE") != "1" or not get_settings().LYZR_API_KEY,
-                    reason="live Lyzr call: set RUN_LYZR_LIVE=1 and LYZR_API_KEY (costs credits)")
-def test_live_call_returns_validated_json(monkeypatch):
-    """Task 4 'Done when': ONE real call (retries=0) to the review agent returns validated
-    JSON (about 0.04 credits, measured once). The raw 200 body is also saved to
-    data/lyzr/raw_reply_sample.json (key removed) in case the reply format changes."""
-    monkeypatch.undo()  # real settings and real network for this one test
-    captured: list = []
-    real_extract = lc._extract_reply_text
-
-    def capture(response_json):
-        captured.append(response_json)
-        return real_extract(response_json)
-
-    monkeypatch.setattr(lc, "_extract_reply_text", capture)
-    facts = {"batch_id": "B-LIVE", "scanned": 3, "fail": 1}
-    out = lc.call_lyzr("review", facts, Out, retries=0)
-    assert captured, "no 200 reply came back: see the inspect_chain.lyzr log lines"
-    path = lc.save_raw_reply_for_inspection(captured[0], ROOT / "data" / "lyzr" / "raw_reply_sample.json")
-    print(f"raw reply saved to {path}")
-    assert isinstance(out, Out), "the reply did not validate: see the inspect_chain.lyzr log lines"
