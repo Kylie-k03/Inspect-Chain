@@ -308,3 +308,34 @@ def review(batch_id: str) -> BatchReview:
         trace.add("result", None, {"cache_key": key}, result)
     trace.write()
     return result
+
+
+# ---- reading the traces (api/review.py) --------------------------------------------------
+
+class TraceStep(BaseModel):
+    run_id: str
+    step: int
+    kind: str
+    tool: str | None
+    args: Any
+    output: Any
+    credits_used: int | None
+    created_at: str
+
+
+def latest_traces(batch_id: str, unit_id: str) -> list[TraceStep]:
+    """Every step of the latest review run of the batch, in order; [] if it was never reviewed.
+    The caller has checked access; unit_id keeps the query inside the caller's unit."""
+    with SessionLocal() as s:
+        last = s.scalars(select(ReviewTrace).where(ReviewTrace.batch_id == batch_id,
+                                                   ReviewTrace.unit_id == unit_id)
+                         .order_by(ReviewTrace.id.desc())).first()
+        if last is None:
+            return []
+        rows = s.scalars(select(ReviewTrace).where(ReviewTrace.run_id == last.run_id,
+                                                   ReviewTrace.unit_id == unit_id)
+                         .order_by(ReviewTrace.step)).all()
+        return [TraceStep(run_id=r.run_id, step=r.step, kind=r.kind, tool=r.tool,
+                          args=json.loads(r.args_json) if r.args_json else None,
+                          output=json.loads(r.output_json) if r.output_json else None,
+                          credits_used=r.credits_used, created_at=r.created_at) for r in rows]

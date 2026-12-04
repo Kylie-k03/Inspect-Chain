@@ -11,34 +11,18 @@ returns the cached review without calling Lyzr (agents/batch_review.py).
 
 from __future__ import annotations
 
-import json
-from typing import Any
-
 from fastapi import APIRouter
-from pydantic import BaseModel
-from sqlalchemy import select
 
 from .. import agents
+from ..agents.batch_review import TraceStep, latest_traces
 from ..core.errors import DomainError
 from ..core.rbac import get_or_404
-from ..db.models_buyer import ReviewTrace
 from ..db.models_core import Batch
 from ..db.session import SessionLocal
 from ..deps import OwnerP
 from ..schemas.batch_review import BatchReview
 
 router = APIRouter(tags=["review"])
-
-
-class TraceStep(BaseModel):
-    run_id: str
-    step: int
-    kind: str
-    tool: str | None
-    args: Any
-    output: Any
-    credits_used: int | None
-    created_at: str
 
 
 def _completed_batch(batch_id: str, who) -> None:
@@ -58,16 +42,4 @@ def run_review(batch_id: str, who: OwnerP) -> BatchReview:
 @router.get("/batches/{batch_id}/review/traces", response_model=list[TraceStep])
 def read_traces(batch_id: str, who: OwnerP) -> list[TraceStep]:
     _completed_batch(batch_id, who)
-    with SessionLocal() as s:
-        last = s.scalars(select(ReviewTrace).where(ReviewTrace.batch_id == batch_id,
-                                                   ReviewTrace.unit_id == who.unit_id)
-                         .order_by(ReviewTrace.id.desc())).first()
-        if last is None:
-            return []
-        rows = s.scalars(select(ReviewTrace).where(ReviewTrace.run_id == last.run_id,
-                                                   ReviewTrace.unit_id == who.unit_id)
-                         .order_by(ReviewTrace.step)).all()
-        return [TraceStep(run_id=r.run_id, step=r.step, kind=r.kind, tool=r.tool,
-                          args=json.loads(r.args_json) if r.args_json else None,
-                          output=json.loads(r.output_json) if r.output_json else None,
-                          credits_used=r.credits_used, created_at=r.created_at) for r in rows]
+    return latest_traces(batch_id, who.unit_id)
