@@ -7,8 +7,9 @@
 
 import { clearSession, getSession, SESSION_EXPIRED } from "./session";
 import type {
-  Amendment, Batch, BuyerLimits, Dashboard, Dispatch, Health, LimitSample, LoginResponse,
-  Notification, Product, Roi, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
+  Amendment, Batch, BuyerLimits, Dashboard, Dispatch, Health, LimitSample, LoginResponse, LoginResult, Me,
+  Notification, OtpChallenge, OtpChannel, Product, RegisterBody, RegisterResponse, RegistrationStatus, ResetGrant,
+  Roi, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
 } from "./types";
 
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8000";
@@ -95,7 +96,24 @@ const enc = encodeURIComponent;
 export const api = {
   health: () => request<Health>("/health", { auth: false }),
   login: (unit_id: string, name: string, secret: string) =>
-    request<LoginResponse>("/auth/login", { method: "POST", body: { unit_id, name, secret }, auth: false }),
+    request<LoginResult>("/auth/login", { method: "POST", body: { unit_id, name, secret }, auth: false }),
+
+  // factory accounts (C-059)
+  loginAccount: (identifier: string, password: string, remember_me: boolean, channel: OtpChannel = "email") =>
+    request<LoginResult>("/auth/login", { method: "POST", body: { identifier, password, remember_me, channel }, auth: false }),
+  verifyOtp: <T = LoginResponse | ResetGrant>(challenge_id: string, code: string) =>
+    request<T>("/auth/verify-otp", { method: "POST", body: { challenge_id, code }, auth: false }),
+  resendOtp: (challenge_id: string, channel?: OtpChannel) =>
+    request<OtpChallenge>("/auth/resend-otp", { method: "POST", body: channel ? { challenge_id, channel } : { challenge_id }, auth: false }),
+  register: (body: RegisterBody) => request<RegisterResponse>("/auth/register", { method: "POST", body, auth: false }),
+  verifyContact: (which: "email" | "mobile", registration_id: string, code: string) =>
+    request<RegistrationStatus>(`/auth/verify-${which}`, { method: "POST", body: { registration_id, code }, auth: false }),
+  forgotPassword: (identifier: string, channel: OtpChannel = "email") =>
+    request<OtpChallenge>("/auth/forgot-password", { method: "POST", body: { identifier, channel }, auth: false }),
+  resetPassword: (reset_token: string, new_password: string, confirm_password: string) =>
+    request<{ ok: true; message: string }>("/auth/reset-password", { method: "POST", body: { reset_token, new_password, confirm_password }, auth: false }),
+  logout: () => request<{ ok: true; message: string }>("/auth/logout", { method: "POST" }),
+  me: () => request<Me>("/auth/me"),
 
   products: () => request<Product[]>("/products"),
   product: (id: string) => request<Product>(`/products/${enc(id)}`),

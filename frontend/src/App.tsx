@@ -10,6 +10,9 @@ import { Setup } from "./owner/Setup";
 import { SignOffPage } from "./owner/SignOff";
 import { DemoBanner, OwnerLayout } from "./shared/Layout";
 import { Login } from "./shared/Login";
+import { LoginVerifyPage } from "./auth/Login";
+import { ForgotPage, ForgotVerifyPage, ResetPasswordPage } from "./auth/Recovery";
+import { RegisterPage, RegisterSuccessPage, VerifyContactPage } from "./auth/Register";
 import { OperatorApp } from "./operator/Operator";
 
 function RequireOwner({ children }: { children: ReactNode }) {
@@ -41,6 +44,14 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/login/verify" element={<LoginVerifyPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/verify-email" element={<VerifyContactPage which="email" />} />
+      <Route path="/register/verify-mobile" element={<VerifyContactPage which="mobile" />} />
+      <Route path="/register/success" element={<RegisterSuccessPage />} />
+      <Route path="/forgot-password" element={<ForgotPage />} />
+      <Route path="/forgot-password/verify" element={<ForgotVerifyPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/owner" element={<RequireOwner><OwnerLayout /></RequireOwner>}>
         <Route index element={<Navigate to="batches" replace />} />
         <Route path="setup" element={<Setup />} />

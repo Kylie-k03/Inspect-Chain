@@ -38,6 +38,10 @@ class ErrorCode(str, Enum):
     SIGNING_KEY_MISSING = "SIGNING_KEY_MISSING"  # no unit key yet, or it cannot be unlocked
     # Raised by the stub switch when an implementation has not shipped yet
     NOT_IMPLEMENTED = "NOT_IMPLEMENTED"
+    # Factory accounts (C-059): one-time codes and their delivery
+    OTP_INVALID = "OTP_INVALID"  # wrong code (attempts left in details)
+    OTP_EXPIRED = "OTP_EXPIRED"  # code or sign-up expired, or already used: request a new one
+    OTP_DELIVERY_FAILED = "OTP_DELIVERY_FAILED"  # email/SMS provider not set up or failed
 
 
 HTTP_STATUS: dict[ErrorCode, int] = {
@@ -63,6 +67,9 @@ HTTP_STATUS: dict[ErrorCode, int] = {
     ErrorCode.REAUTH_FAILED: 403,
     ErrorCode.SIGNING_KEY_MISSING: 409,
     ErrorCode.NOT_IMPLEMENTED: 501,
+    ErrorCode.OTP_INVALID: 422,
+    ErrorCode.OTP_EXPIRED: 422,
+    ErrorCode.OTP_DELIVERY_FAILED: 503,
 }
 
 

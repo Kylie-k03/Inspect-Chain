@@ -66,6 +66,24 @@ class Settings(BaseSettings):
 
     SMTP_URL: str = ""  # smtp://user:pass@host:587 (STARTTLS) or smtps://user:pass@host:465
     SMTP_FROM: str = "inspect-chain@localhost"
+
+    # Factory accounts: one-time codes (C-059)
+    OTP_TTL_SECONDS: int = Field(default=600, ge=60, le=3600)  # a code is valid 10 minutes
+    OTP_RESEND_SECONDS: int = Field(default=30, ge=10, le=600)  # wait before "send again"
+    OTP_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=10)  # wrong codes before a new one is needed
+    OTP_MAX_SENDS: int = Field(default=5, ge=1, le=10)  # sends per code request
+    REGISTRATION_TTL_MINUTES: int = Field(default=30, ge=5, le=1440)
+    REMEMBER_ME_DAYS: int = Field(default=30, ge=1, le=90)
+    # SMS provider: "" (none), "twilio", or "webhook" (POST {to, message} to SMS_WEBHOOK_URL)
+    SMS_PROVIDER: Literal["", "twilio", "webhook"] = ""
+    TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_AUTH_TOKEN: str = ""
+    TWILIO_FROM: str = ""
+    SMS_WEBHOOK_URL: str = ""
+    SMS_WEBHOOK_TOKEN: str = ""
+    # Without SMTP / SMS set up, codes are written to the server log instead of being sent.
+    # Never in APP_ENV=prod: there a missing provider is an error and no code is ever logged.
+    OTP_DEV_FALLBACK: bool = True
     PUBLIC_BASE_URL: str = "http://localhost:5173"  # where buyer links point
     SARVAM_API_KEY: str = ""
 

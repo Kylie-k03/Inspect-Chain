@@ -27,7 +27,7 @@ from .config import Settings, get_settings
 from .core.errors import DomainError
 from .core.rbac import Principal, Role
 from .core.security import decode_token, now, unauthenticated
-from .db.models_core import BuyerLink, User
+from .db.models_core import BuyerLink, RevokedToken, User, UserAccount
 from .db.session import get_session
 
 DbSession = Annotated[Session, Depends(get_session)]
@@ -51,8 +51,13 @@ def current_principal(request: Request, db: DbSession) -> Principal:
         if (user is None or not user.active or user.role != claims["role"]
                 or user.unit_id != claims["unit"] or claims["role"] == "buyer"):
             raise unauthenticated("invalid token")
+        if db.get(RevokedToken, claims["jti"]) is not None:
+            raise unauthenticated("signed out: log in again")
+        account = db.get(UserAccount, user.user_id)
+        if account is not None and claims.get("ver", 0) != account.token_version:
+            raise unauthenticated("session ended (password changed): log in again")
         return Principal(role=Role(user.role), unit_id=user.unit_id, user_id=user.user_id,
-                         name=user.name, jti=claims["jti"])
+                         name=user.name, jti=claims["jti"], exp=claims["exp"])
 
     # buyer magic link
     link = db.get(BuyerLink, claims["jti"])

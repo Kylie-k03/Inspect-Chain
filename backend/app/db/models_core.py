@@ -78,6 +78,116 @@ class LoginAttempt(Base):
     success: Mapped[bool] = mapped_column(default=False)
 
 
+# ---- factory accounts (registration, two-factor login, password recovery) ------------------
+# New tables only: existing databases gain them through create_all, no re-seed needed.
+
+
+class FactoryProfile(Base):
+    """What a factory owner registered. One per unit created through POST /auth/register;
+    units created by the seed script have none (their name is units.name)."""
+
+    __tablename__ = "factory_profiles"
+
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), primary_key=True)
+    address: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[str] = mapped_column(String(24))
+
+
+class UserAccount(Base):
+    """Login identity of a registered owner: globally unique username, email and mobile, each
+    verified by a one-time code. token_version invalidates every session at once (password
+    reset). Users without a row (operators, seeded owners) keep the unit + name login."""
+
+    __tablename__ = "user_accounts"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"), primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.unit_id"), index=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True)  # lower case
+    email: Mapped[str] = mapped_column(String(254), unique=True)  # lower case
+    mobile: Mapped[str] = mapped_column(String(20), unique=True)  # E.164, e.g. +919876543210
+    full_name: Mapped[str] = mapped_column(String(200))
+    email_verified_at: Mapped[str] = mapped_column(String(24))
+    mobile_verified_at: Mapped[str] = mapped_column(String(24))
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
+    password_changed_at: Mapped[str | None] = mapped_column(String(24))
+
+
+class PendingRegistration(Base):
+    """A sign-up waiting for its email and mobile codes. Nothing exists in units/users until
+    both are verified. A newer sign-up with the same username, email or mobile replaces an
+    unverified one (an unverified claim holds nothing)."""
+
+    __tablename__ = "pending_registrations"
+
+    registration_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    factory_name: Mapped[str] = mapped_column(String(200))
+    full_name: Mapped[str] = mapped_column(String(200))
+    username: Mapped[str] = mapped_column(String(32), index=True)
+    email: Mapped[str] = mapped_column(String(254), index=True)
+    mobile: Mapped[str] = mapped_column(String(20), index=True)
+    password_hash: Mapped[str] = mapped_column(Text)  # Argon2id, never the password
+    address: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(64))
+    email_verified_at: Mapped[str | None] = mapped_column(String(24))
+    mobile_verified_at: Mapped[str | None] = mapped_column(String(24))
+    created_at: Mapped[str] = mapped_column(String(24))
+    expires_at: Mapped[int] = mapped_column(Integer)  # epoch seconds
+    unit_id: Mapped[str | None] = mapped_column(String(64))  # set when activated
+
+
+OTP_PURPOSES = ("register_email", "register_mobile", "login", "reset")
+OTP_CHANNELS = ("email", "sms")
+
+
+class OtpChallenge(Base):
+    """One one-time code in flight. Only an HMAC of the code is stored. subject_id is the
+    registration_id (register_*) or the user_id (login, reset); a password-reset request for
+    an unknown account gets a challenge with subject_id None that can never succeed."""
+
+    __tablename__ = "otp_challenges"
+    __table_args__ = (
+        CheckConstraint(f"purpose IN {OTP_PURPOSES}", name="purpose"),
+        CheckConstraint(f"channel IN {OTP_CHANNELS}", name="channel"),
+        Index("ix_otp_challenges_destination", "destination", "created_at"),
+    )
+
+    challenge_id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    purpose: Mapped[str] = mapped_column(String(16))
+    channel: Mapped[str] = mapped_column(String(8))
+    destination: Mapped[str] = mapped_column(String(254))
+    subject_id: Mapped[str | None] = mapped_column(String(64))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[int] = mapped_column(Integer)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sends: Mapped[int] = mapped_column(Integer, default=1)
+    last_sent_at: Mapped[int] = mapped_column(Integer)
+    remember_me: Mapped[bool] = mapped_column(default=False)
+    consumed_at: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[int] = mapped_column(Integer)
+
+
+class RevokedToken(Base):
+    """Session tokens ended by POST /auth/logout, kept until they would have expired."""
+
+    __tablename__ = "revoked_tokens"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[int] = mapped_column(Integer)
+
+
+class AuthEvent(Base):
+    """Rate-limit ledger for unauthenticated actions (sign-ups, code sends, recovery)."""
+
+    __tablename__ = "auth_events"
+    __table_args__ = (Index("ix_auth_events_kind_key", "kind", "key", "at"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    key: Mapped[str] = mapped_column(String(254))
+    at: Mapped[int] = mapped_column(Integer)
+
+
 class BuyerLink(Base):
     """A magic link for one buyer and ONE batch. The token's jti must exist here and not be
     revoked, so the owner can withdraw a link before it expires."""

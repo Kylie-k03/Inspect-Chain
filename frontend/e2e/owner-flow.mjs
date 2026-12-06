@@ -73,6 +73,7 @@ async function run() {
   try {
     // 2. login
     await page.goto(`${WEB}/login`);
+    await page.getByRole("tab", { name: "Operator login" }).click(); // unit-code form (seeded unit, no account)
     await page.getByLabel("Unit code").fill("U-E2E");
     await page.getByLabel("Name").fill("owner");
     await page.getByLabel("Password or PIN").fill("owner-pass-e2e");

@@ -15,6 +15,78 @@ export interface LoginResponse {
   name: string;
 }
 
+// ---- factory accounts (C-059) ----------------------------------------------------------------
+
+export type OtpChannel = "email" | "sms";
+
+export interface OtpChallenge {
+  otp_required: true;
+  challenge_id: string;
+  purpose: "register_email" | "register_mobile" | "login" | "reset";
+  channel: OtpChannel;
+  destination: string; // masked
+  expires_at: number;
+  resend_after: number;
+  other_channel: OtpChannel | null;
+  dev_delivery: boolean;
+}
+
+export type LoginResult = LoginResponse | OtpChallenge;
+
+export interface RegisterBody {
+  factory_name: string;
+  owner_full_name: string;
+  username: string;
+  email: string;
+  mobile: string;
+  password: string;
+  confirm_password: string;
+  address: string;
+  category: string;
+}
+
+export interface RegisterResponse {
+  registration_id: string;
+  expires_at: number;
+  email: OtpChallenge;
+  mobile: OtpChallenge;
+}
+
+export interface RegistrationStatus {
+  registration_id: string;
+  email_verified: boolean;
+  mobile_verified: boolean;
+  activated: boolean;
+  factory_id: string | null;
+  factory_name: string;
+  username: string;
+}
+
+export interface ResetGrant {
+  reset_token: string;
+  expires_at: number;
+}
+
+export interface FactoryInfo {
+  factory_id: string;
+  factory_name: string;
+  category: string | null;
+  address: string | null;
+  owner_name: string | null;
+  username: string | null;
+  email: string | null;
+  mobile: string | null;
+}
+
+export interface Me {
+  role: "owner" | "operator" | "buyer";
+  unit_id: string;
+  user_id: string | null;
+  name: string | null;
+  batch_id: string | null;
+  factory?: FactoryInfo;
+}
+
 export interface Health {
   status: string;
   version: string;

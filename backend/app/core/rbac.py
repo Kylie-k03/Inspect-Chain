@@ -38,6 +38,7 @@ class Principal:
     name: str | None = None
     batch_id: str | None = None
     jti: str | None = None
+    exp: int | None = None  # session tokens: expiry, so logout can keep the revocation until then
 
     @property
     def actor_id(self) -> str:

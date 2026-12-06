@@ -85,4 +85,7 @@ button.link.active { font-weight: 700; }
 .roi-canvas.disabled { cursor: default; }
 .roi-canvas img { display: block; max-width: min(100%, 720px); height: auto; }
 .roi-rect { position: absolute; border: 2px dashed #19c37d; background: rgb(25 195 125 / 15%); pointer-events: none; }
+.factory-strip { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; padding: 8px 16px;
+  background: var(--bg); border-bottom: 1px solid var(--line); font-size: .88rem; overflow-wrap: anywhere; }
+.factory-key { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
 @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } .who { margin-left: 0; } }

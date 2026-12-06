@@ -6,10 +6,10 @@
 // resumes only when a NEW item is placed (the scene changes), so one item is never scanned twice.
 // Second-opinion mode asks for the operator's own call before the capture.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router-dom";
-import { clearSession, getSession } from "../lib/session";
+import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { getSession } from "../lib/session";
 import type { Batch } from "../lib/types";
-import { DemoBanner } from "../shared/Layout";
+import { DemoBanner, useFactory, useSignOut } from "../shared/Layout";
 import { errorText, useAsync } from "../shared/ui";
 import { newIdemKey, opApi, type PendingScan, type ScanResponse } from "./api";
 import { analyse, CHECK_ORDER, frameDiff, NEW_ITEM_DIFF, Steadiness, type Analysis, type CaptureSettings, type Pixels } from "./checks";
@@ -28,7 +28,8 @@ type T = (k: Key) => string;
 export function OperatorApp() {
   const session = getSession();
   const { lang, setLang, t } = useLang();
-  const navigate = useNavigate();
+  const signOut = useSignOut();
+  const factory = useFactory();
   if (!session) return <Navigate to="/login" replace />;
   if (session.role !== "operator") {
     return <main className="page"><p className="error">This screen is for operators (PIN login).</p></main>;
@@ -45,8 +46,8 @@ export function OperatorApp() {
           ))}
         </span>
         <span className="who">
-          {session.name} · {session.unit_id}
-          <button type="button" className="secondary small" onClick={() => { clearSession(); navigate("/login"); }}>
+          {session.name} · {factory ? `${factory.factory_name} (${factory.factory_id})` : session.unit_id}
+          <button type="button" className="secondary small" onClick={() => void signOut()}>
             {t("logout")}
           </button>
         </span>

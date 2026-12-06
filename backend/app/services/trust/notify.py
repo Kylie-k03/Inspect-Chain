@@ -58,10 +58,15 @@ def queue(s: Session, batch: Batch, to_address: str | None, subject: str, body: 
 
 def _send_smtp(url: str, sender: str, to: str, subject: str, body: str) -> None:
     """Tests replace this. smtp:// uses STARTTLS when the server offers it; smtps:// is TLS."""
-    u = urlparse(url)
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = sender, to, subject
     msg.set_content(body)
+    smtp_send_message(url, msg)
+
+
+def smtp_send_message(url: str, msg: EmailMessage) -> None:
+    """Send a ready message through SMTP_URL (also used for verification codes)."""
+    u = urlparse(url)
     context = ssl.create_default_context()
     if u.scheme == "smtps":
         server = smtplib.SMTP_SSL(u.hostname, u.port or 465, context=context, timeout=15)

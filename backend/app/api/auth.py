@@ -1,7 +1,16 @@
-"""Auth routes. Owner: P2. P2 Task 4.
+"""Auth routes. Owner: P2. P2 Task 4; factory accounts C-059.
 
-POST /auth/login                        owner (password) or operator (PIN) -> session token
-GET  /auth/me                           who am I (any role)
+POST /auth/register                     public  new factory owner: sends an email code and an SMS code
+POST /auth/verify-email                 public  email code of a sign-up
+POST /auth/verify-mobile                public  SMS code of a sign-up (both done -> factory UNIT-nnn created)
+POST /auth/login                        public  unit + name + secret (as before), or username/email + password;
+                                                accounts with a verified contact get a code -> /auth/verify-otp
+POST /auth/verify-otp                   public  login code -> session token; reset code -> reset token
+POST /auth/resend-otp                   public  send a code again (cooldown, limits; login may switch channel)
+POST /auth/forgot-password              public  same answer whether or not the account exists
+POST /auth/reset-password               public  reset token + strong new password; ends every session
+POST /auth/logout                       any     this session token stops working
+GET  /auth/me                           who am I (any role) + the factory profile (staff)
 POST /auth/operators                    owner adds an operator to their unit
 POST /auth/users/{user_id}/deactivate   owner disables a user of their unit
 POST /auth/buyer-links                  owner issues a magic link for ONE signed batch
@@ -21,7 +30,6 @@ from ..core.rbac import get_or_404, scoped
 from ..core.security import (
     check_lockout,
     create_buyer_token,
-    create_session_token,
     now,
     record_attempt,
     unauthenticated,
@@ -33,12 +41,24 @@ from ..deps import AnyP, DbSession, OwnerP
 from ..schemas.auth import (
     BuyerLinkCreate,
     BuyerLinkOut,
+    Done,
+    ForgotPasswordRequest,
     LoginRequest,
     LoginResponse,
     MeResponse,
     OperatorCreate,
+    OtpChallengeOut,
+    RegisterRequest,
+    RegisterResponse,
+    RegistrationStatus,
+    ResendRequest,
+    ResetGrant,
+    ResetPasswordRequest,
     UserOut,
+    VerifyContactRequest,
+    VerifyOtpRequest,
 )
+from ..services.auth import accounts
 from ..schemas.common import utc_now_ms
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -50,9 +70,11 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(body: LoginRequest, request: Request, db: DbSession) -> LoginResponse:
+@router.post("/login", response_model=LoginResponse | OtpChallengeOut)
+def login(body: LoginRequest, request: Request, db: DbSession) -> LoginResponse | OtpChallengeOut:
     ip = _client_ip(request)
+    if body.identifier is not None:  # account form: username or email + password, then a code
+        return accounts.login_with_account(body.identifier, body.password, ip, body.remember_me, body.channel)
     check_lockout(db, body.unit_id, body.name, ip)
     user = db.scalar(select(User).where(User.unit_id == body.unit_id, User.name == body.name))
     usable = user is not None and user.active
@@ -60,15 +82,62 @@ def login(body: LoginRequest, request: Request, db: DbSession) -> LoginResponse:
     record_attempt(db, body.unit_id, body.name, ip, success=ok)
     if not ok:
         raise unauthenticated("invalid unit, name or secret")  # same message for every case
-    token, exp = create_session_token(user.user_id, user.unit_id, user.role)
-    return LoginResponse(access_token=token, expires_at=exp, role=user.role,
-                         unit_id=user.unit_id, user_id=user.user_id, name=user.name)
+    return accounts.login_with_unit(user, body.remember_me, body.channel)
 
 
-@router.get("/me", response_model=MeResponse)
+@router.get("/me", response_model=MeResponse, response_model_exclude_unset=True)
 def me(who: AnyP) -> MeResponse:
-    return MeResponse(role=who.role.value, unit_id=who.unit_id, user_id=who.user_id,
-                      name=who.name, batch_id=who.batch_id)
+    out = MeResponse(role=who.role.value, unit_id=who.unit_id, user_id=who.user_id,
+                     name=who.name, batch_id=who.batch_id)
+    factory = accounts.factory_info(who)
+    if factory is not None:  # buyers get exactly the fields they always had
+        out.factory = factory
+    return out
+
+
+@router.post("/register", response_model=RegisterResponse, status_code=201)
+def register(body: RegisterRequest, request: Request) -> RegisterResponse:
+    return accounts.register(body, _client_ip(request))
+
+
+@router.post("/verify-email", response_model=RegistrationStatus)
+def verify_email(body: VerifyContactRequest) -> RegistrationStatus:
+    return accounts.verify_contact(body.registration_id, body.code, "email")
+
+
+@router.post("/verify-mobile", response_model=RegistrationStatus)
+def verify_mobile(body: VerifyContactRequest) -> RegistrationStatus:
+    return accounts.verify_contact(body.registration_id, body.code, "mobile")
+
+
+@router.post("/verify-otp", response_model=LoginResponse | ResetGrant)
+def verify_otp(body: VerifyOtpRequest, request: Request) -> LoginResponse | ResetGrant:
+    purpose = accounts.challenge_purpose(body.challenge_id)
+    if purpose == "reset":
+        return accounts.grant_reset(body.challenge_id, body.code)
+    return accounts.finish_login(body.challenge_id, body.code, _client_ip(request))
+
+
+@router.post("/resend-otp", response_model=OtpChallengeOut)
+def resend_otp(body: ResendRequest) -> OtpChallengeOut:
+    return accounts.resend(body.challenge_id, body.channel)
+
+
+@router.post("/forgot-password", response_model=OtpChallengeOut)
+def forgot_password(body: ForgotPasswordRequest, request: Request) -> OtpChallengeOut:
+    return accounts.forgot(body.identifier, body.channel, _client_ip(request))
+
+
+@router.post("/reset-password", response_model=Done)
+def reset_password(body: ResetPasswordRequest) -> Done:
+    accounts.reset(body.reset_token, body.new_password, body.confirm_password)
+    return Done(message="Password changed. Every earlier session has ended: log in with the new password.")
+
+
+@router.post("/logout", response_model=Done)
+def logout(who: AnyP) -> Done:
+    accounts.logout(who)
+    return Done(message="Signed out.")
 
 
 @router.post("/operators", response_model=UserOut, status_code=201)

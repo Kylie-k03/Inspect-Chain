@@ -21,7 +21,11 @@ from pydantic import BaseModel
 
 from backend.app.main import app
 
-PUBLIC = {("GET", "/health"), ("POST", "/auth/login")}
+PUBLIC = {("GET", "/health"), ("POST", "/auth/login"),
+          # factory accounts (C-059): sign-up, codes and recovery happen before a session exists
+          ("POST", "/auth/register"), ("POST", "/auth/verify-email"), ("POST", "/auth/verify-mobile"),
+          ("POST", "/auth/verify-otp"), ("POST", "/auth/resend-otp"), ("POST", "/auth/forgot-password"),
+          ("POST", "/auth/reset-password")}
 
 # unit A's identifiers, filled from the `world` fixture (tests/p2/conftest.py)
 PATH_VALUES = {

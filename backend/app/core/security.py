@@ -2,11 +2,14 @@
 
 * Passwords and PINs: Argon2id (argon2-cffi). Unknown users still cost one hash, so response
   time does not reveal which names exist.
-* Tokens: JWT HS256 signed with JWT_SECRET. Two kinds, told apart by the `typ` claim:
-    session  {sub: user_id, unit, role: owner|operator}      from POST /auth/login
+* Tokens: JWT HS256 signed with JWT_SECRET. Kinds, told apart by the `typ` claim:
+    session  {sub: user_id, unit, role: owner|operator, ver}  from POST /auth/login (+ code)
     buyer    {unit, role: buyer, batch, jti}                  magic link for ONE batch
+    reset    {sub: user_id, jti: challenge}                   10 minutes, password reset only
   The role in a session token is re-checked against the database on every request, and a
   buyer token must match an unrevoked BuyerLink row, so a token can never act as another role.
+  A session token also stops working after logout (its jti is revoked) or a password reset
+  (the account's token_version moves on). A reset token is never accepted as a session.
 * Lockout: LOCKOUT_MAX_FAILURES failed logins within LOCKOUT_WINDOW_S, counted per unit+name
   and separately per client address, return TOO_MANY_ATTEMPTS (429) with Retry-After.
 """
@@ -56,6 +59,25 @@ def validate_password(password: str) -> None:
         raise DomainError("BAD_SHAPE", "password must be at least 8 characters")
 
 
+def validate_strong_password(password: str, *, avoid: tuple[str, ...] = ()) -> None:
+    """Factory accounts: at least 10 characters, three of lower / upper / digit / symbol, and
+    not containing the username or the email name."""
+    problems = []
+    if len(password) < 10:
+        problems.append("at least 10 characters")
+    if len(password) > 128:
+        problems.append("at most 128 characters")
+    classes = sum([any(c.islower() for c in password), any(c.isupper() for c in password),
+                   any(c.isdigit() for c in password), any(not c.isalnum() for c in password)])
+    if classes < 3:
+        problems.append("three of: a lower-case letter, a capital letter, a digit, a symbol")
+    low = password.lower()
+    if any(a and len(a) >= 3 and a.lower() in low for a in avoid):
+        problems.append("not containing your username or email name")
+    if problems:
+        raise DomainError("BAD_SHAPE", "password needs " + "; ".join(problems), {"field": "password"})
+
+
 def validate_pin(pin: str) -> None:
     if not (pin.isdigit() and pin.isascii() and 4 <= len(pin) <= 8):
         raise DomainError("BAD_SHAPE", "PIN must be 4 to 8 digits")
@@ -82,12 +104,39 @@ def _encode(claims: dict[str, Any]) -> str:
     return jwt.encode(claims, get_settings().JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
-def create_session_token(user_id: str, unit_id: str, role: str) -> tuple[str, int]:
+def create_session_token(user_id: str, unit_id: str, role: str, *, version: int = 0,
+                         remember_me: bool = False) -> tuple[str, int]:
+    """`ver` must equal the account's token_version on every request (a password reset bumps
+    it, ending every session). remember_me: REMEMBER_ME_DAYS instead of JWT_EXPIRE_MINUTES."""
     issued = now()
-    exp = issued + get_settings().JWT_EXPIRE_MINUTES * 60
+    s = get_settings()
+    exp = issued + (s.REMEMBER_ME_DAYS * 86400 if remember_me else s.JWT_EXPIRE_MINUTES * 60)
     token = _encode({"typ": "session", "sub": user_id, "unit": unit_id, "role": role,
-                     "iat": issued, "exp": exp, "jti": uuid.uuid4().hex})
+                     "ver": version, "iat": issued, "exp": exp, "jti": uuid.uuid4().hex})
     return token, exp
+
+
+RESET_TOKEN_SECONDS = 10 * 60
+
+
+def create_reset_token(challenge_id: str, user_id: str) -> str:
+    """Proof that the reset code was entered. typ "reset" is refused by decode_token, so it
+    can never act as a session; it is single use (the challenge is consumed by the reset)."""
+    issued = now()
+    return _encode({"typ": "reset", "sub": user_id, "jti": challenge_id, "unit": "-", "role": "-",
+                    "iat": issued, "exp": issued + RESET_TOKEN_SECONDS})
+
+
+def decode_reset_token(token: str) -> dict[str, Any]:
+    try:
+        claims = jwt.decode(token, get_settings().JWT_SECRET, algorithms=[JWT_ALGORITHM],
+                            options={"require": ["exp", "typ", "sub", "jti"], "verify_exp": False,
+                                     "verify_iat": False})
+    except jwt.PyJWTError as exc:
+        raise DomainError("OTP_EXPIRED", "this reset link is not valid: start again") from exc
+    if claims["typ"] != "reset" or claims["exp"] <= now():
+        raise DomainError("OTP_EXPIRED", "this reset step expired: start again")
+    return claims
 
 
 def create_buyer_token(unit_id: str, batch_id: str, jti: str, exp: int) -> str:
@@ -138,3 +187,29 @@ def check_lockout(session: Session, unit_id: str, name: str, ip: str) -> None:
 def record_attempt(session: Session, unit_id: str, name: str, ip: str, success: bool) -> None:
     session.add(LoginAttempt(unit_id=unit_id, name=name, ip=ip, at=now(), success=success))
     session.commit()
+
+
+# Logins by username / email are counted under this pseudo unit in login_attempts.
+ACCOUNT_LOGIN_UNIT = "@account"
+
+
+# ---- rate limits for unauthenticated actions ----------------------------------------------
+
+def check_rate(session: Session, kind: str, key: str, limit: int, window_s: int) -> None:
+    """At most `limit` events of `kind` for `key` within `window_s`, else TOO_MANY_ATTEMPTS."""
+    from ..db.models_core import AuthEvent
+
+    since = now() - window_s
+    count, oldest = session.execute(
+        select(func.count(), func.min(AuthEvent.at)).where(
+            AuthEvent.kind == kind, AuthEvent.key == key, AuthEvent.at > since)).one()
+    if count >= limit:
+        retry = max(1, oldest + window_s - now())
+        raise DomainError("TOO_MANY_ATTEMPTS", f"Too many requests. Try again in {retry} seconds.",
+                          {"retry_after_s": retry}, headers={"Retry-After": str(retry)})
+
+
+def record_event(session: Session, kind: str, key: str) -> None:
+    from ..db.models_core import AuthEvent
+
+    session.add(AuthEvent(kind=kind, key=key, at=now()))
