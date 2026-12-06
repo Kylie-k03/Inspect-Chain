@@ -31,7 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from ...core.errors import DomainError
-from ...core.rbac import Principal
+from ...core.rbac import Principal, get_or_404
 from ...db.models_buyer import BatchStatsRow, HistoryImport
 from ...db.models_core import Batch, SignatureRow
 from ...db.session import SessionLocal, WriteSession
@@ -136,9 +136,7 @@ def import_signed_batch(batch_id: str, who: Principal) -> tuple[BatchStats, bool
     what the server stored at signing (Batch.chain_tip, SignatureRow.fingerprint), not from the
     exported file. Returns (stats, created)."""
     with SessionLocal() as s:
-        batch = s.get(Batch, batch_id)
-        if batch is None or batch.unit_id != who.unit_id:
-            raise DomainError("NOT_FOUND", f"batch {batch_id} not found")
+        batch = get_or_404(s, Batch, batch_id, who)  # another unit's batch: 404
         if batch.status not in IMPORT_STATUSES_FROM:
             raise DomainError("BAD_TRANSITION", f"batch {batch_id} is {batch.status}: only a signed "
                               "batch can join the history", {"status": batch.status})

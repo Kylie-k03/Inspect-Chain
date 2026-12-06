@@ -2,7 +2,7 @@
 
 The seeded bundles are built ONCE per test session (a second build only proves byte-identical
 output). Done when: the chart shows the planted events (model change, rule change, a short
-stain rise, exactly one out-of-limit H- batch), B-014 signals too, every row is seeded.
+stain rise, exactly one out-of-limit H- batch in month 11, outside the pm-3 baseline), B-014 signals too, every row is seeded.
 """
 
 from __future__ import annotations
@@ -132,15 +132,23 @@ def test_the_short_stain_rise_is_visible_and_inside_the_limits(rows, chart):
 def test_exactly_one_history_batch_is_out_of_limit(chart):
     signals = [p for p in chart.points if p.signal and p.batch_id.startswith("H-")]
     assert [(p.batch_id, p.fail, p.scanned, p.p, p.ucl) for p in signals] == \
-        [("H-202608-2", 13, 144, "0.090278", "0.065823")]  # month 9
+        [("H-202610-2", 9, 99, "0.090909", "0.066056")]  # month 11
+
+
+def test_the_planted_batch_is_outside_the_pm3_baseline_window(chart):
+    pm3 = [p for p in chart.points if p.model_version == "pm-3"]
+    baseline = [p.batch_id for p in pm3[:chart.baseline_n]]
+    assert (baseline[0], baseline[-1]) == ("H-202605-1", "H-202609-4")  # months 6-10
+    assert "H-202610-2" not in baseline and "B-014" not in baseline
+    assert not any(p.signal for p in pm3 if p.batch_id in baseline)
 
 
 def test_b014_signals_too(chart):
     b014 = next(p for p in chart.points if p.batch_id == "B-014")
     seg = chart.segments[b014.segment]
-    assert (b014.model_version, b014.p, b014.ucl, b014.signal) == ("pm-3", "0.100000", "0.073783", True)
+    assert (b014.model_version, b014.p, b014.ucl, b014.signal) == ("pm-3", "0.100000", "0.065834", True)
     assert (seg.model_version, seg.centre, seg.baseline_batches, seg.from_batch) == \
-        ("pm-3", "0.026022", 20, "H-202605-1")
+        ("pm-3", "0.021914", 20, "H-202605-1")
 
 
 # ---- importing --------------------------------------------------------------------------------
@@ -192,6 +200,6 @@ def test_chart_check_md_is_up_to_date(rows, monkeypatch):
     monkeypatch.setattr(mod, "_seed_script", lambda: script)
     text = mod.render()
     assert (ROOT / "eval" / "history" / "chart_check.md").read_text(encoding="utf-8") == text
-    assert "SEEDED" in text and "| H-202608-2 | pm-3 | 144 | 13 | 0.090278 | 0.065823 | 0.026022 |" in text
-    assert "| B-014 | pm-3 | 100 | 10 | 0.100000 | 0.073783 | 0.026022 |" in text
+    assert "SEEDED" in text and "| H-202610-2 | pm-3 | 99 | 9 | 0.090909 | 0.066056 | 0.021914 |" in text
+    assert "| B-014 | pm-3 | 100 | 10 | 0.100000 | 0.065834 | 0.021914 |" in text
     assert mod.main(["--check"]) == 0

@@ -9,7 +9,8 @@ Every number here is an ILLUSTRATION value chosen for the demo, not a measuremen
   * product P01, 11 months (Dec 2025 - Oct 2026), 4 batches a month, 80-200 items a batch
   * FAIL rate about 3% with model pm-2, about 2% with pm-3
   * planted events: rule set v2 -> v3 in month 4, model pm-2 -> pm-3 in month 6, a short rise in
-    "stain" over 3 batches in month 8, exactly one out-of-limit batch in month 9 (H-202608-2)
+    "stain" over 3 batches in month 8, exactly one out-of-limit batch in month 11 (H-202610-2), after the 20-batch pm-3
+    baseline window (months 6-10), so it does not move the pm-3 centre
 
 SIGNING IS NOT HERE. Inside backend/app only the sign-off route may import trust/signing.py
 (P2's tests/p2/test_import_guard.py), so scripts/seed_history.py signs these covers with the
@@ -50,7 +51,7 @@ SIZE_RANGE = (80, 200)
 RATE_PM2, RATE_PM3 = Decimal("0.030000"), Decimal("0.020000")  # illustration values
 RULES_V3_FROM_MONTH, MODEL_PM3_FROM_MONTH = 4, 6
 STAIN_RISE_MONTH, STAIN_RISE_BATCHES, STAIN_RISE_EXTRA = 8, (0, 1, 2), 3
-OUT_OF_LIMIT_MONTH, OUT_OF_LIMIT_BATCH, OUT_OF_LIMIT_RATE = 9, 1, Decimal("0.090000")
+OUT_OF_LIMIT_MONTH, OUT_OF_LIMIT_BATCH, OUT_OF_LIMIT_RATE = 11, 1, Decimal("0.090000")
 UNSURE_RATE = Decimal("0.030000")
 DEFECTS = ("stain", "tear", "scratch", "crease")
 DEMO_BATCH = "B-014"

@@ -12,7 +12,7 @@ Chart: p-chart, 3 sigma, baseline_n = 20 (a team choice), floor 1/(2S).
 | model | centre | provisional | baseline batches | from | to |
 |---|---|---|---|---|---|
 | pm-2 | 0.030144 | False | 20 | H-202512-1 | H-202604-4 |
-| pm-3 | 0.026022 | False | 20 | H-202605-1 | B-014 |
+| pm-3 | 0.021914 | False | 20 | H-202605-1 | B-014 |
 
 ## Annotations
 
@@ -23,13 +23,13 @@ Chart: p-chart, 3 sigma, baseline_n = 20 (a team choice), floor 1/(2S).
 
 | batch | scanned | stain FAILs | all FAILs | p | UCL | signal |
 |---|---|---|---|---|---|---|
-| H-202607-1 | 146 | 3 | 6 | 0.041096 | 0.065549 | False |
-| H-202607-2 | 128 | 4 | 5 | 0.039062 | 0.068237 | False |
-| H-202607-3 | 94 | 5 | 5 | 0.053191 | 0.075283 | False |
+| H-202607-1 | 146 | 3 | 6 | 0.041096 | 0.058263 | False |
+| H-202607-2 | 128 | 4 | 5 | 0.039062 | 0.060735 | False |
+| H-202607-3 | 94 | 5 | 5 | 0.053191 | 0.067214 | False |
 
 ## Out-of-limit batches
 
 | batch | model | scanned | FAILs | p | UCL | centre |
 |---|---|---|---|---|---|---|
-| H-202608-2 | pm-3 | 144 | 13 | 0.090278 | 0.065823 | 0.026022 |
-| B-014 | pm-3 | 100 | 10 | 0.100000 | 0.073783 | 0.026022 |
+| H-202610-2 | pm-3 | 99 | 9 | 0.090909 | 0.066056 | 0.021914 |
+| B-014 | pm-3 | 100 | 10 | 0.100000 | 0.065834 | 0.021914 |
