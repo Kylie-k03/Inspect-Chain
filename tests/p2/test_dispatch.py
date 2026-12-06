@@ -14,7 +14,7 @@ from backend.app.services.rules import aql
 from backend.app.services.rules.dispatch import dispatch_decision, pct, stats_from_records
 from backend.app.services.trust import testing
 from backend.app.services.trust.append import append_record
-from tests.fixtures import draft
+from tests.fixtures import draft, sha
 
 LIMITS = BuyerLimits(max_defect_rate="0.050000", min_coverage="1.000000")
 
@@ -125,6 +125,7 @@ def _batch_with(batch_id, size, finals, limits=LIMITS):
         b.model_version, b.threshold_pass, b.threshold_unsure = "pm-3", "0.410000", "0.550000"
     for i, final in enumerate(finals):
         append_record(batch_id, draft(batch_id=batch_id, serial_id=f"{batch_id}-{i:04d}",
+                                      image_sha256_full=sha(f"photo-{batch_id}-{i}"),  # one photo per item
                                       final_verdict=final), f"idem-{batch_id}-{i}")
 
 
@@ -180,6 +181,16 @@ def test_decide_needs_no_caller_and_matches_the_endpoint(world, no_pending, bid,
     assert (d.decision, d.reasons, d.figures.model_dump()) == (r["decision"], r["reasons"], r["figures"])
     if limits is None:
         assert d.reasons == [NO_LIMITS_REASON] and d.limits is None  # one sentence, one place
+
+
+def test_a_reused_photo_blocks_ready():
+    """R-21: the same full-resolution photo for two scans holds the batch until someone looks."""
+    recs = [{"final_verdict": "pass", "image_sha256_full": h} for h in ("a" * 64, "b" * 64, "a" * 64, "a" * 64)]
+    stats, fig = stats_from_records(recs, 4)
+    assert fig.blocking_flags == ["2 scan(s) reuse the photo of another scan"]
+    assert dispatch_decision(stats, LIMITS) == ("hold", ["blocking: 2 scan(s) reuse the photo of another scan"])
+    unique = [{"final_verdict": "pass", "image_sha256_full": h * 64} for h in "abcd"]
+    assert stats_from_records(unique, 4)[1].blocking_flags == []
 
 
 def test_buyer_cannot_read_the_dispatch_screen(world):

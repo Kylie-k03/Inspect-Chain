@@ -7,7 +7,8 @@ for_batch(who, batch_id) -> DispatchOut                         API, tenancy-che
 Every reason is collected and the decision is the most serious one:
   re_inspect  nothing scanned, or coverage below the buyer's minimum
   hold        defect rate above the limit, unresolved UNSURE / pending scans, items flagged by
-              a buyer rule, blocking integrity flags, or more scans than items
+              a buyer rule, blocking integrity flags (lot card mismatch, a photo reused for
+              another scan (R-21), another model or thresholds), or more scans than items
   ready       none of the above
 Equal to a limit is within it. Counts come from FINAL verdicts only (stats_from_records), so an
 UNSURE item is counted once, as the operator decided it.
@@ -17,6 +18,7 @@ The owner may still sign against Hold; the decision and its reasons stay on the 
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
@@ -90,6 +92,11 @@ def stats_from_records(
     mismatch = sum(r.get("lot_card_match") is False for r in records)
     if mismatch:
         blocking.append(f"{mismatch} scan(s) show a different lot card")
+    # R-21: a photo sent for two items means one item may never have been looked at
+    photos = Counter(r.get("image_sha256_full") for r in records)
+    repeated = sum(n - 1 for sha, n in photos.items() if sha and n > 1)
+    if repeated:
+        blocking.append(f"{repeated} scan(s) reuse the photo of another scan")
     if pinned_model_version is not None:
         other = sum(r.get("model_version") != pinned_model_version for r in records)
         if other:

@@ -10,7 +10,7 @@ from backend.app.services import report, vision
 from backend.app.services.rules.dispatch import stats_from_records
 from backend.app.services.trust.append import append_record, records_for_batch
 from backend.app.services.trust.bundle_verify import verify_bundle
-from tests.fixtures import draft
+from tests.fixtures import draft, sha
 from tests.p2.conftest import OWNER_PW
 from tests.p2.test_batches import ROI, FakeVision
 
@@ -49,7 +49,8 @@ def test_owner_console_flow(world, monkeypatch):
     # 5 operators scan (P1's route would do this)
     for i, final in enumerate(["pass", "pass", "pass", "fail"]):
         append_record(bid, draft(batch_id=bid, serial_id=f"{bid}-{i:04d}", final_verdict=final,
-                                 operator_id="u-a-op"), f"idem-e2e-{i}")
+                                 image_sha256_full=sha(f"photo-{bid}-{i}"), operator_id="u-a-op"),
+                      f"idem-e2e-{i}")
     # 6 dashboard
     dash = c.get(f"/batches/{bid}/dashboard", headers=H).json()
     assert dash["figures"]["scanned"] == 4 and dash["yield_rate"] == "0.750000"

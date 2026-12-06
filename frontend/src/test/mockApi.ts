@@ -2,21 +2,25 @@
 import { vi } from "vitest";
 import { setSession } from "../lib/session";
 
-type Handler = (body: unknown) => { status?: number; json: unknown };
+type Handler = (body: unknown) => { status?: number; json?: unknown; text?: string };
 export type Routes = Record<string, Handler | unknown>; // "GET /path" -> handler or JSON
 
 export function mockApi(routes: Routes) {
-  const calls: { method: string; path: string; body: unknown }[] = [];
+  const calls: { method: string; path: string; body: unknown; auth: string | null }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const path = new URL(url).pathname;
     const method = init?.method ?? "GET";
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
-    calls.push({ method, path, body });
+    const auth = (init?.headers as Record<string, string> | undefined)?.Authorization ?? null;
+    calls.push({ method, path, body, auth });
     const route = routes[`${method} ${path}`];
     if (route === undefined) {
       return new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });
     }
     const out = typeof route === "function" ? (route as Handler)(body) : { json: route };
+    if (out.text !== undefined) {
+      return new Response(out.text, { status: out.status ?? 200, headers: { "Content-Type": "text/html" } });
+    }
     return new Response(JSON.stringify(out.json), {
       status: out.status ?? 200, headers: { "Content-Type": "application/json" },
     });

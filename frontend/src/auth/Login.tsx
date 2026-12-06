@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
+import { getBuyerToken } from "../lib/buyer";
 import { setSession } from "../lib/session";
 import type { LoginResponse, LoginResult, OtpChallenge } from "../lib/types";
 import {
@@ -37,8 +38,10 @@ export function LoginPage() {
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;
   const [tab, setTab] = useState<"account" | "unit">("account");
+  const hasBuyerLink = getBuyerToken() !== null; // this tab already opened a buyer link
   return (
     <AuthShell title="Sign in" lede="Factory owners sign in with their account. Operators use the unit code their owner gave them.">
+      {/* tabs: owner account (username or email, password, then a code) | operator login (unit code + PIN) */}
       <div className="auth-tabs" role="tablist" aria-label="Sign-in method">
         <button type="button" role="tab" id="tab-account" aria-selected={tab === "account"} aria-controls="panel-account"
                 onClick={() => setTab("account")}>Owner account</button>
@@ -50,6 +53,10 @@ export function LoginPage() {
         ? <div role="tabpanel" id="panel-account" aria-labelledby="tab-account"><AccountForm /></div>
         : <div role="tabpanel" id="panel-unit" aria-labelledby="tab-unit"><UnitForm /></div>}
       <p className="auth-foot">New factory? <Link to="/register">Create a factory account</Link></p>
+      <p className="auth-foot buyer-hint">
+        Buying from a factory? You do not sign in here: open the link in the message your supplier sent you.
+        {hasBuyerLink && <> <Link to="/buyer">Back to your batch</Link></>}
+      </p>
     </AuthShell>
   );
 }

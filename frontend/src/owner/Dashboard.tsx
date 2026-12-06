@@ -119,10 +119,13 @@ export function Dashboard() {
         {can("sign") && <Link className="button primary" to={`/owner/batches/${b.batch_id}/sign`}>Review and sign</Link>}
         {can("download") && (
           <>
+            <Link className="button primary" to={`/owner/batches/${b.batch_id}/report`}>View report</Link>
+            <ActionButton kind="secondary" busyText="Preparing…" onAction={() => api.downloadReport(b.batch_id)}>Download report PDF</ActionButton>
             <ActionButton kind="secondary" onAction={() => api.downloadBundle(b.batch_id)}>Download bundle.json</ActionButton>
             <ActionButton kind="secondary" onAction={() => api.downloadBundle(b.batch_id, true)}>Download bundle.zip</ActionButton>
           </>
         )}
+        <Link className="button secondary" to={`/owner/history/${b.product_id}`}>Product history</Link>
       </div>
 
       <Tiles d={d} />

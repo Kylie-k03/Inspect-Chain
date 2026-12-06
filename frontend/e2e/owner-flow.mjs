@@ -142,11 +142,13 @@ async function run() {
     const signBtn = page.getByRole("button", { name: "Sign and lock batch" });
     if (!(await signBtn.isDisabled())) throw new Error("sign button enabled without password and acknowledgement");
     await page.getByLabel("Re-enter your password").fill("owner-pass-e2e");
+    await page.getByLabel(/Buyer email/).fill("buyer@example.com");
     await page.getByRole("checkbox").check();
     await signBtn.click();
     await page.getByText(/is signed and read-only/).waitFor();
     const root = (await page.getByTestId("root").textContent()).trim();
-    step(`signed; root ${root.slice(0, 16)}…`);
+    const buyerLink = (await page.locator("span.mono.wrap-all", { hasText: "/buyer#token=" }).textContent()).trim();
+    step(`signed; root ${root.slice(0, 16)}…; buyer link issued`);
 
     // 7. back on the dashboard: nothing can change the batch; download and check the bundle
     await page.getByRole("link", { name: "Back to the batch" }).click();
@@ -159,6 +161,34 @@ async function run() {
     const result = await verifyBundle(JSON.parse(readFileSync(file, "utf8")), { buyerRoot: root });
     if (!result.ok) throw new Error(`downloaded bundle does not verify: ${JSON.stringify(result.checks)}`);
     step(`downloaded bundle: ${result.label}, all checks ${result.checks.map((c) => c.status).join("/")}`);
+
+    // 8. the owner opens the report from the dashboard
+    await page.getByRole("link", { name: "View report" }).click();
+    await page.waitForURL(`**/owner/batches/${batchId}/report`);
+    const ownerReport = page.frameLocator(`iframe[title="Inspection report for batch ${batchId}"]`);
+    await ownerReport.getByRole("heading", { name: "Inspection report" }).waitFor();
+    await ownerReport.getByText("4 of 4 items inspected").first().waitFor();
+    step("owner: View report shows the signed report on the page");
+
+    // 9. the buyer opens the link in their own browser: portal, report, decision
+    const buyerContext = await browser.newContext({ viewport: { width: 1100, height: 900 } });
+    const buyer = await buyerContext.newPage();
+    await buyer.goto(buyerLink);
+    await buyer.getByRole("heading", { name: new RegExp(`Batch ${batchId}`) }).waitFor();
+    if (buyer.url().includes("token=")) throw new Error(`the token stayed in the address bar: ${buyer.url()}`);
+    await buyer.getByRole("heading", { name: "Supplier's decision: HOLD" }).waitFor();
+    await buyer.getByRole("link", { name: "View report" }).click();
+    await buyer.frameLocator(`iframe[title="Inspection report for batch ${batchId}"]`)
+      .getByRole("heading", { name: "Inspection report" }).waitFor();
+    await buyer.getByRole("link", { name: "Back to the batch" }).click();
+    await buyer.getByLabel("Notes (optional)").fill("received in good order");
+    await buyer.getByRole("button", { name: "Accept batch" }).click();
+    await buyer.getByText(/You accepted this batch/).waitFor();
+    await buyer.reload(); // same tab: the stored token still works without the link
+    await buyer.getByText(/You accepted this batch/).waitFor();
+    await buyer.screenshot({ path: join(OUT, "buyer-portal.png"), fullPage: true });
+    await buyerContext.close();
+    step("buyer: link opens the portal (token removed from the address), report shown, batch accepted");
     console.log("owner console end-to-end: PASSED");
   } catch (e) {
     await page.screenshot({ path: join(OUT, "failure.png"), fullPage: true }).catch(() => {});

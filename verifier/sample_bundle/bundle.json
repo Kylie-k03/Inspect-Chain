@@ -3270,7 +3270,8 @@
       "reasons": [
         "defect rate 10.0% (10 of 100) above limit 5.0%",
         "2 item(s) flagged by buyer rules for review",
-        "blocking: 1 scan(s) show a different lot card"
+        "blocking: 1 scan(s) show a different lot card",
+        "blocking: 3 scan(s) reuse the photo of another scan"
       ]
     },
     "fail": 10,
@@ -3373,13 +3374,13 @@
     "algorithm": "ed25519",
     "covers": {
       "lot": "LOT-2026-11-014",
-      "manifest": "76a11987f9e853c1fe7d00993a71eb2b35b0c51d7c03227d71cba07392270587",
+      "manifest": "0af93a782ceae69f3be7a7355b6f8d7ef39b8cd90cf2046ccad19afb9c388467",
       "root": "afd8cc71177a37cbfcb2ef8a1935f002d9989ade4775d3b6a1209bdd96229df5",
       "rules": "cd643f2cfc649dfd0190cfb124733ac7996fa5ca923135eedfbc32c137886cba"
     },
     "fingerprint": "B4789E9C48E73079",
     "public_key": "a4c19cc54ca11d29d406874a572f1b34dee2091c9dd4e10632c98e4070929c43",
     "signed_at": "2026-11-26T17:30:00.000Z",
-    "value": "21ba844174611cf7645f90c9bf9766c5916ae5d73562831fe1e75f66f6dbe318a58de0c965022e94cb9dde545a84e88116af6daec0729948646b5e049622f50f"
+    "value": "50f9ccb2f7cd74ac140f2b8a22752baa3f82a0e63d2c457df581ee8265f7307479073749963b55ddbf70f3d83ea9e4895652fff5aa7e2064b4ad79525618140d"
   }
 }

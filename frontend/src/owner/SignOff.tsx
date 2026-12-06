@@ -9,6 +9,7 @@ import { DispatchBox } from "./Dashboard";
 
 function Done({ res }: { res: SignOff }) {
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const n = res.notification;
   const link = res.buyer_link?.token ? `${window.location.origin}/buyer#token=${res.buyer_link.token}` : null;
   return (
@@ -23,10 +24,15 @@ function Done({ res }: { res: SignOff }) {
         try { await navigator.clipboard.writeText(n.body); setCopied(true); } catch { setCopied(false); }
       }}>{copied ? "Copied" : "Copy message"}</button>
       {link && (
-        <p>Buyer link (shown once, works for this batch only): <span className="mono wrap-all">{link}</span></p>
+        <p>Buyer link (shown once, works for this batch only): <span className="mono wrap-all">{link}</span>{" "}
+          <button type="button" className="secondary small" onClick={async () => {
+            try { await navigator.clipboard.writeText(link); setLinkCopied(true); } catch { setLinkCopied(false); }
+          }}>{linkCopied ? "Link copied" : "Copy buyer link"}</button>
+        </p>
       )}
       <p className="note">Report: {res.report}</p>
       <div className="row wrap">
+        <Link className="button primary" to={`/owner/batches/${res.batch_id}/report`}>View report</Link>
         <ActionButton kind="secondary" onAction={() => api.downloadBundle(res.batch_id)}>Download bundle.json</ActionButton>
         <Link className="button secondary" to={`/owner/batches/${res.batch_id}`}>Back to the batch</Link>
       </div>

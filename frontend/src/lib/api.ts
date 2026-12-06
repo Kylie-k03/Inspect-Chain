@@ -4,12 +4,15 @@
 // * Base URL: VITE_API_BASE (default http://localhost:8000).
 // * Errors arrive as {"error": {code, message, details}} and are thrown as ApiError.
 // * A 401 clears the session and fires SESSION_EXPIRED, so the shell returns to the login.
+// * `as: "buyer"` sends the buyer's magic-link token (lib/buyer.ts) instead of the staff
+//   session; a 401 then clears that token and fires BUYER_EXPIRED instead.
 
+import { BUYER_EXPIRED, clearBuyerToken, getBuyerToken } from "./buyer";
 import { clearSession, getSession, SESSION_EXPIRED } from "./session";
 import type {
-  Amendment, Batch, BuyerLimits, Dashboard, Dispatch, Health, LimitSample, LoginResponse, LoginResult, Me,
-  Notification, OtpChallenge, OtpChannel, Product, RegisterBody, RegisterResponse, RegistrationStatus, ResetGrant,
-  Roi, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
+  Amendment, Batch, BuyerLimits, BuyerOutcome, BuyerPortal, Dashboard, Dispatch, Dispute, Health, LimitSample,
+  LoginResponse, LoginResult, Me, Notification, OtpChallenge, OtpChannel, Product, RegisterBody, RegisterResponse,
+  RegistrationStatus, ResetGrant, Roi, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
 } from "./types";
 
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8000";
@@ -21,17 +24,22 @@ export class ApiError extends Error {
   }
 }
 
+/** Who is calling: the staff session (default) or the buyer's magic link. */
+export type Caller = "staff" | "buyer";
+
 interface Options {
   method?: "GET" | "POST" | "PUT";
   body?: unknown;
   form?: FormData;
   auth?: boolean;
+  as?: Caller;
 }
 
 async function send(path: string, opts: Options): Promise<Response> {
   const headers: Record<string, string> = {};
-  const session = getSession();
-  if (opts.auth !== false && session) headers.Authorization = `Bearer ${session.access_token}`;
+  const buyer = opts.as === "buyer";
+  const token = buyer ? getBuyerToken() : getSession()?.access_token;
+  if (opts.auth !== false && token) headers.Authorization = `Bearer ${token}`;
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
   else if (opts.body !== undefined) {
@@ -59,8 +67,9 @@ async function send(path: string, opts: Options): Promise<Response> {
       /* not JSON */
     }
     if (res.status === 401 && opts.auth !== false) {
-      clearSession();
-      window.dispatchEvent(new Event(SESSION_EXPIRED));
+      if (buyer) clearBuyerToken();
+      else clearSession();
+      window.dispatchEvent(new Event(buyer ? BUYER_EXPIRED : SESSION_EXPIRED));
     }
     throw new ApiError(res.status, code, message, details);
   }
@@ -71,9 +80,14 @@ export async function request<T>(path: string, opts: Options = {}): Promise<T> {
   return (await send(path, opts)).json() as Promise<T>;
 }
 
+/** The response body as text (e.g. the HTML report). */
+export async function requestText(path: string, opts: Options = {}): Promise<string> {
+  return (await send(path, opts)).text();
+}
+
 /** Download an authenticated file and hand it to the browser as a save. */
-export async function download(path: string, fallbackName: string): Promise<void> {
-  const res = await send(path, {});
+export async function download(path: string, fallbackName: string, as: Caller = "staff"): Promise<void> {
+  const res = await send(path, { as });
   const blob = await res.blob();
   const match = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
   const url = URL.createObjectURL(blob);
@@ -151,8 +165,23 @@ export const api = {
   amend: (id: string, body: { password: string; kind: string; reason: string; details: Record<string, string> }) =>
     request<Amendment>(`/batches/${enc(id)}/amendments`, { method: "POST", body }),
 
-  downloadBundle: (id: string, zip = false) =>
-    download(`/batches/${enc(id)}/bundle${zip ? ".zip" : ""}`, `${id}-bundle.${zip ? "zip" : "json"}`),
+  downloadBundle: (id: string, zip = false, as: Caller = "staff") =>
+    download(`/batches/${enc(id)}/bundle${zip ? ".zip" : ""}`, `${id}-bundle.${zip ? "zip" : "json"}`, as),
+
+  // audit report (C-061): the PDF when one was printed, else the HTML; ?format=html for the page view
+  reportHtml: (id: string, as: Caller = "staff") => requestText(`/batches/${enc(id)}/report?format=html`, { as }),
+  downloadReport: (id: string, as: Caller = "staff") => download(`/batches/${enc(id)}/report`, `report-${id}.pdf`, as),
+
+  // buyer portal (C-062)
+  buyerPortal: () => request<BuyerPortal>("/buyer/portal", { as: "buyer" }),
+  recordOutcome: (id: string, decision: "accepted" | "rejected", notes: string) =>
+    request<BuyerOutcome>(`/batches/${enc(id)}/outcome`, { method: "POST", body: { decision, notes: notes.trim() || null }, as: "buyer" }),
+  outcomes: (id: string, as: Caller = "staff") => request<BuyerOutcome[]>(`/batches/${enc(id)}/outcomes`, { as }),
+  disputes: (id: string, as: Caller = "staff") => request<Dispute[]>(`/batches/${enc(id)}/disputes`, { as }),
+  openDispute: (id: string, description: string, serial_id: string | null, as: Caller = "staff") =>
+    request<Dispute>(`/batches/${enc(id)}/disputes`, { method: "POST", body: { description, serial_id }, as }),
+  closeDispute: (id: string, dispute_id: number) =>
+    request<Dispute>(`/batches/${enc(id)}/disputes/close`, { method: "POST", body: { dispute_id } }),
 
   // Endpoints owned by teammates; screens show "not available yet" until they exist.
   alerts: (id: string) => request<unknown[]>(`/batches/${enc(id)}/alerts`), // P3

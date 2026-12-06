@@ -10,7 +10,7 @@
 // Every number shown comes from the API's six-decimal strings. The server decides which points
 // are out of limits (exact fractions); this screen only draws them. Number() is used for pixel
 // positions and axis ticks, never to decide anything. Seeded rows are drawn hollow and labelled
-// SEEDED. Not wired into App.tsx yet (P2's file): request R-32 asks P2 to mount it.
+// SEEDED. Mounted at /buyer/history (buyer) and /owner/history/:productId (owner).
 
 import { useState } from "react";
 import { API_BASE, ApiError, request } from "../lib/api";

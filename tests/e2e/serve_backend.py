@@ -3,8 +3,8 @@
     python tests/e2e/serve_backend.py --port 8790 --data-dir <tmp> --origin http://localhost:4173
 
 Runs the real app on a throwaway data folder, with:
-  * fakes for the parts teammates have not shipped: vision.current_model / pending_scans (P1)
-    and report.manifest (P3)
+  * fakes for vision.current_model / pending_scans (no camera or trained model here); the real
+    report service builds the manifest at signing and the HTML report after it
   * one extra test-only route, POST /__e2e__/scans, standing in for P1's scan route
   * DEMO_MODE on, so the console's banner can be checked
   * a unit U-E2E with owner "owner" / "owner-pass-e2e"
@@ -52,7 +52,9 @@ def main() -> None:
     data.mkdir(parents=True, exist_ok=True)
     os.environ.update({"APP_ENV": "dev", "DATA_DIR": str(data), "DATABASE_URL": "",
                        "JWT_SECRET": "e2e-only-secret", "DEMO_MODE": "true",
-                       "CORS_ORIGINS": args.origin})
+                       "CORS_ORIGINS": args.origin,
+                       # the real report (manifest at signing, HTML after it); no PDF printing here
+                       "USE_STUBS_REPORT": "false", "REPORT_PDF": "false", "SMTP_URL": ""})
     sys.path.insert(0, str(ROOT))
     write_png(data / "reference.png", 800, 600)
 
@@ -64,22 +66,14 @@ def main() -> None:
     from backend.app.db.seed import create_user, get_or_create_unit
     from backend.app.db.session import WriteSession, engine
     from backend.app.main import create_app
-    from backend.app.services import report, vision
-    from backend.app.services.rules.dispatch import stats_from_records
-    from backend.app.services.trust.append import append_record, records_for_batch
-    from tests.fixtures import draft
+    from backend.app.services import vision
+    from backend.app.services.trust.append import append_record
+    from tests.fixtures import draft, sha
 
-    # ---- fakes for teammates' functions ----
+    # ---- fakes for the vision service (no camera, no trained model in this test) ----
     vision.current_model = lambda product_id: {"model_version": "pm-e2e", "threshold_pass": "0.410000",
                                                "threshold_unsure": "0.550000", "status": "provisional"}
     vision.pending_scans = lambda batch_id: []
-
-    def manifest(batch_id: str) -> dict:
-        _, fig = stats_from_records(records_for_batch(batch_id), batch_size=1)
-        return {"batch_id": batch_id, "scanned": fig.scanned, "pass": fig.final_pass,
-                "fail": fig.final_fail, "defect_rate": fig.defect_rate, "flags": [], "e2e": True}
-
-    report.manifest = manifest
 
     init_db(engine)
     with WriteSession.begin() as s:
@@ -96,9 +90,15 @@ def main() -> None:
     @test_router.post("/__e2e__/scans")
     def add_scans(body: Scans) -> dict:
         for i, final in enumerate(body.finals):
-            append_record(body.batch_id, draft(batch_id=body.batch_id, serial_id=f"{body.batch_id}-{i:04d}",
-                                               final_verdict=final, operator_id="e2e-op"),
-                          f"e2e-{body.batch_id}-{i}")
+            # like a real scan: the batch's pinned model, one photo per item, a typed FAIL
+            fail = final == "fail"
+            append_record(body.batch_id, draft(
+                batch_id=body.batch_id, serial_id=f"{body.batch_id}-{i:04d}", operator_id="e2e-op",
+                model_version="pm-e2e", image_sha256_full=sha(f"photo-{body.batch_id}-{i}"),
+                ai_verdict=final, final_verdict=final, detector_score="0.720000" if fail else "0.300000",
+                defect_type="stain" if fail else None, severity_pct="3.000000" if fail else "0.000000",
+                rule_id="R-stain-v1" if fail else None, rule_result="reject" if fail else None),
+                f"e2e-{body.batch_id}-{i}")
         return {"appended": len(body.finals)}
 
     app.include_router(test_router)

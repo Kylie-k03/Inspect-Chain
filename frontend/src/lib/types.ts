@@ -301,3 +301,52 @@ export interface Amendment {
   fingerprint: string;
   created_at: string;
 }
+
+// ---- buyer portal and disputes (C-062) -------------------------------------------------------
+
+export type BuyerDecision = "accepted" | "rejected";
+export type DispatchDecision = "ready" | "hold" | "re_inspect";
+
+export interface BuyerOutcome {
+  id: number;
+  batch_id: string;
+  decision: BuyerDecision;
+  notes: string | null;
+  by: "buyer";
+  created_at: string;
+}
+
+export interface BuyerPortal {
+  batch_id: string;
+  lot_id: string;
+  product_id: string | null;
+  status: string;
+  seeded: boolean;
+  signed_at: string;
+  key_fingerprint: string;
+  root: string;
+  decision: DispatchDecision | null;
+  reasons: string[];
+  figures: {
+    batch_size: number | null;
+    scanned: number | null;
+    passed: number | null;
+    failed: number | null;
+    defect_rate: string | null;
+    coverage: string | null;
+  };
+  rescans: number;
+  latest_rescan: "consistent" | "inconsistent" | "inconclusive" | null;
+  my_outcome: BuyerOutcome | null;
+  links: { report_pdf: string; report_html: string; bundle: string; rescans: string; rescan: string; history: string };
+}
+
+export interface Dispute {
+  id: number;
+  batch_id: string;
+  serial_id: string | null;
+  description: string;
+  status: "open" | "closed";
+  opened_by: "buyer" | "owner";
+  created_at: string;
+}

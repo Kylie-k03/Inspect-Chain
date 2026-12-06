@@ -5,12 +5,12 @@
 // the bundle's model and answers consistent, inconsistent or inconclusive, with the numbers.
 // Every outcome is shown as a "small-sample check", never as proof.
 //
-// Not wired into App.tsx yet (P2's file): request R-32 asks P2 to mount the /buyer routes and to
-// let request() send a buyer token. Until then this screen reads the magic-link token from
-// "#token=..." and sends it itself. Live capture checks (P1's checks.ts) wait for R-33.
+// Mounted at /buyer/rescan (buyer/BuyerApp.tsx). The token comes from lib/buyer.ts (R-32); the
+// multipart upload is sent here with fetch because it carries the camera frames.
 
 import { useEffect, useRef, useState } from "react";
 import { API_BASE, ApiError } from "../lib/api";
+import { captureBuyerToken } from "../lib/buyer";
 
 const MIN_ITEMS = 5;
 const MAX_ITEMS = 10;
@@ -49,14 +49,9 @@ interface Camera {
   height: number;
 }
 
+/** The buyer's magic-link token (lib/buyer.ts keeps it; R-32). */
 export function buyerToken(): string | null {
-  const fromHash = new URLSearchParams(window.location.hash.replace(/^#/, "")).get("token");
-  if (fromHash) {
-    sessionStorage.setItem("buyer_token", fromHash);
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
-    return fromHash;
-  }
-  return sessionStorage.getItem("buyer_token");
+  return captureBuyerToken();
 }
 
 async function sendRescan(batchId: string, items: Item[], camera: Camera): Promise<RescanResult> {
