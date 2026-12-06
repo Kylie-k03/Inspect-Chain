@@ -29,6 +29,7 @@ from ...db.models_core import Amendment, Batch, RuleSetRow, SignatureRow
 from ...db.session import SessionLocal
 from ...schemas.bundle import Bundle, BundleManifest
 from ...schemas.common import fmt6
+from ...schemas.report_manifest import rescan_parameters
 from .append import records_for_batch
 from .bundle_verify import verify_bundle
 
@@ -66,6 +67,8 @@ def build_bundle(batch_id: str) -> dict[str, Any]:
                       for a in s.query(Amendment).filter(Amendment.batch_id == batch_id)
                       .order_by(Amendment.seq)]
 
+    report_manifest = json.loads(sig_row.manifest_json)
+    p0, alpha = rescan_parameters(report_manifest, settings)  # signed values (R-31), else settings
     signature = {"algorithm": sig_row.algorithm, "public_key": sig_row.public_key,
                  "fingerprint": sig_row.fingerprint, "value": sig_row.value,
                  "covers": json.loads(sig_row.covers_json), "signed_at": sig_row.signed_at}
@@ -75,12 +78,12 @@ def build_bundle(batch_id: str) -> dict[str, Any]:
         records=records,
         signature=signature,
         rules=json.loads(rs_row.rule_set_json),
-        report_manifest=json.loads(sig_row.manifest_json),
+        report_manifest=report_manifest,
         review=None,  # P3's review output is advisory and not signed; added when P3 stores it
         rescan_config={
             "model_version": b.model_version, "threshold_pass": b.threshold_pass,
             "threshold_unsure": b.threshold_unsure, "rule_set_version": b.rule_set_version,
-            "p0": settings.RESCAN_P0, "shipped_scores": shipped_score_summary(records),
+            "p0": p0, "alpha": alpha, "shipped_scores": shipped_score_summary(records),
         },
         amendments=amendments,
     ).model_dump(mode="json")

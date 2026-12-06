@@ -54,15 +54,19 @@ class Settings(BaseSettings):
     LYZR_AGENT_ID_REVIEW: str = ""
     LYZR_AGENT_ID_RULE_DRAFTING: str = ""
     LYZR_AGENT_ID_ADVISOR: str = ""
+    # Lyzr budget (R-28). Retries count as calls. The free plan has 20 credits a month, about
+    # 0.04 per call (one measurement), so 40 calls a day is a ceiling, not a target.
+    LYZR_TIMEOUT_SECONDS: int = Field(default=20, ge=1, le=120)
+    LYZR_MAX_CALLS_PER_RUN: int = Field(default=4, ge=0, le=20)
+    LYZR_MAX_CALLS_PER_DAY: int = Field(default=40, ge=0, le=1000)
 
-    ALERT_MIN_SCANS: int = 20
-    ALERT_COOLDOWN_SECONDS: int = 600
+    # Mid-shift alerts (R-30): the rolling window is the last N scans; rules wait for a full
+    # window and fire again only N scans later (counted in scans: a replay has no wall clock).
+    ALERT_WINDOW_SCANS: int = Field(default=30, ge=5, le=500)
 
     # Six-decimal strings, never floats (contract rule 3.1).
     RESCAN_P0: str = Field(default="0.030000", pattern=r"^\d+\.\d{6}$")
     RESCAN_ALPHA: str = Field(default="0.050000", pattern=r"^\d+\.\d{6}$")
-
-    HISTORY_BASELINE_BATCHES: int = 12
 
     SMTP_URL: str = ""  # smtp://user:pass@host:587 (STARTTLS) or smtps://user:pass@host:465
     SMTP_FROM: str = "inspect-chain@localhost"
@@ -85,6 +89,13 @@ class Settings(BaseSettings):
     # Never in APP_ENV=prod: there a missing provider is an error and no code is ever logged.
     OTP_DEV_FALLBACK: bool = True
     PUBLIC_BASE_URL: str = "http://localhost:5173"  # where buyer links point
+    # Offline verifier page the report's QR code points at (R-24, C-044 link format). Empty =
+    # PUBLIC_BASE_URL + "/verifier/index.html". Set it when the page is hosted elsewhere.
+    VERIFIER_URL: str = ""
+    # Audit report PDF: printed by headless Edge or Chrome (services/report/pdf.py). Off, or no
+    # browser found: the HTML report is kept and served instead (same content).
+    REPORT_PDF: bool = True
+    PDF_BROWSER: str = ""  # full path to a Chromium-based browser; empty = find Edge / Chrome
     SARVAM_API_KEY: str = ""
 
     @field_validator("DATA_DIR")

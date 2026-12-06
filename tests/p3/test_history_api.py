@@ -112,6 +112,45 @@ def test_label_and_row_counts(rows):
     assert body["segments"][0]["provisional"] is True and body["segments"][0]["centre"] == "0.022000"
 
 
+def test_defect_mix_total_sums_the_rows_shown(rows):
+    body = rows.client.get(PRODUCT.format("P-A"), headers=rows.auth("A_owner")).json()
+    assert body["defect_mix_total"] == {"stain": 4 * 2 + 3}
+    body = rows.client.get(PRODUCT.format("P-A") + "?from=2026-06-01", headers=rows.auth("A_owner")).json()
+    assert body["defect_mix_total"] == {"stain": 3}
+
+
+def test_csv_export_has_one_row_per_batch_and_the_seeded_label(rows):
+    import csv
+    import io
+
+    r = rows.client.get(PRODUCT.format("P-A") + ".csv", headers=rows.auth("A_owner"))
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert r.headers["content-disposition"] == 'attachment; filename="history-P-A.csv"'
+    lines = r.text.splitlines()
+    assert lines[0].startswith("# SEEDED data present")
+    table = list(csv.DictReader(io.StringIO("\n".join(lines[1:]))))
+    assert [t["batch_id"] for t in table] == ["H-A-1", "H-A-2", "H-A-3", "H-A-4", "B-A"]
+    assert table[-1]["seeded"] == "false" and table[0]["seeded"] == "true" and table[-1]["fail_stain"] == "3"
+    assert table[0]["p"] == "0.020000" and table[0]["signal"] in ("true", "false")
+    assert "B-LEAK" not in r.text
+
+
+def test_csv_follows_the_same_access_rules(rows):
+    w = rows
+    assert w.client.get(BATCH.format("B-A") + ".csv", headers=w.auth("A_buyer")).status_code == 200
+    assert w.client.get(PRODUCT.format("P-A") + ".csv", headers=w.auth("A_buyer")).status_code == 403
+    assert w.client.get(PRODUCT.format("P-A") + ".csv", headers=w.auth("A_operator")).status_code == 403
+    assert w.client.get(BATCH.format("B-B") + ".csv", headers=w.auth("A_buyer")).status_code == 404
+    assert w.client.get(PRODUCT.format("P-A") + ".csv", headers=w.auth("B_owner")).status_code == 404
+
+
+def test_csv_cells_cannot_start_a_spreadsheet_formula():
+    from backend.app.services.history.view import _cell
+
+    assert _cell("=HYPERLINK(1)") == "'=HYPERLINK(1)" and _cell("-1") == "'-1" and _cell("stain") == "stain"
+    assert _cell(True) == "true" and _cell(None) == "" and _cell(3) == "3"
+
+
 def test_no_label_when_nothing_seeded_is_shown(rows):
     body = rows.client.get(PRODUCT.format("P-A") + "?from=2026-06-01", headers=rows.auth("A_owner")).json()
     assert (body["label"], body["seeded_rows"], body["real_rows"]) == (None, 0, 1)

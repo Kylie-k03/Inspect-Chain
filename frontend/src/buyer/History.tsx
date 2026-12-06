@@ -77,6 +77,7 @@ export interface HistoryOut {
   points: Point[];
   annotations: Annotation[];
   rows: HistoryRow[];
+  defect_mix_total: Record<string, number>; // FAIL items by defect type over the rows shown
 }
 
 interface Props {

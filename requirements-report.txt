@@ -6,8 +6,9 @@
 jinja2==3.1.6
 segno==1.6.6
 
-# still to pin when used:
-# matplotlib==
-# playwright==
-# weasyprint==
-# scipy==
+# defect-card photos, heatmap close-ups and gallery thumbnails (services/report/overlays.py)
+pillow==13.0.0
+
+# The PDF is printed by the Edge or Chrome already on the machine (services/report/pdf.py), and
+# the charts are hand-written SVG (services/report/charts.py): no matplotlib, playwright or
+# weasyprint needed.

@@ -19,6 +19,7 @@ import json
 import logging
 import uuid
 from dataclasses import dataclass
+from pathlib import PurePath
 from typing import Any
 
 from sqlalchemy import func, select
@@ -195,7 +196,7 @@ def sign_batch(batch_id: str, who: Principal, password: str, *, ip: str = "unkno
     # ---- after commit: best effort, never undoes the signature ----
     notify.deliver(message_id)
     try:
-        report_status = f"built: {report.build(batch_id)}"
+        report_status = f"built: {PurePath(str(report.build(batch_id))).name}"  # no server path to the client
     except DomainError as exc:
         report_status = ("report builder not available yet" if exc.code.value == "NOT_IMPLEMENTED"
                          else f"report not built: {exc.message}")

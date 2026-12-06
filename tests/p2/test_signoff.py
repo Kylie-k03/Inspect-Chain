@@ -263,7 +263,7 @@ def test_failed_email_never_undoes_the_signature_and_can_be_retried(world, env, 
 
 def test_report_is_built_after_signing_when_available(world, env, monkeypatch):
     monkeypatch.setattr(report, "build", lambda b: f"data/reports/{b}.pdf")
-    assert _sign(world).json()["report"] == "built: data/reports/B-S.pdf"
+    assert _sign(world).json()["report"] == "built: B-S.pdf"  # the file name only, never a server path
 
 
 # ---- amendments ---------------------------------------------------------------------------

@@ -7,7 +7,9 @@ The comparison inputs come from what was signed:
   * model_version and shipped_scores.p95: the signed report manifest (signatures.manifest_json),
     byte-identical to the bundle's report_manifest; p95 is from final-PASS scores only
   * the PASS/UNSURE/FAIL bands: the batch's pinned thresholds, through P1's scans.band()
-  * p0 and alpha: settings.RESCAN_P0 / RESCAN_ALPHA (the values the bundle's rescan_config gets)
+  * p0 and alpha: the values signed in the manifest's "rescan" block (R-31), so a later
+    settings change cannot change the outcome; batches signed before that use RESCAN_P0 /
+    RESCAN_ALPHA. The bundle's rescan_config carries the same two values.
 Scoring is P1's vision.rescan_score() on the supplier's own server: frames go nowhere else, and
 this module stores no image (P1's scorer may write its heatmap file under DATA_DIR).
 
@@ -32,6 +34,7 @@ from ...db.models_buyer import Rescan
 from ...db.models_core import Batch, SignatureRow
 from ...db.session import SessionLocal, WriteSession
 from ...schemas.common import utc_now_ms
+from ...schemas.report_manifest import rescan_parameters
 from ...schemas.rescan_result import RescanResult
 from ...schemas.scan_request import CameraInfo
 from .. import vision
@@ -129,11 +132,11 @@ def run_rescan(who: Principal, batch_id: str, req: RescanRequest, frames: list[b
     """The caller (api/rescan.py) has checked that this buyer's link names this batch."""
     per_item = _split(req, frames)
     batch, manifest, records = _signed_inputs(batch_id)
-    settings = get_settings()
+    p0, alpha = rescan_parameters(manifest, get_settings())  # fixed at signing (R-31)
     bundle_model = manifest["model_version"]
     cfg = RescanConfig(batch_id=batch_id, bundle_model_version=bundle_model,
                        shipped_p95=(manifest.get("shipped_scores") or {}).get("p95"),
-                       p0=settings.RESCAN_P0, alpha=settings.RESCAN_ALPHA)
+                       p0=p0, alpha=alpha)
 
     scores: list[str] = []
     verdicts: list[str] = []

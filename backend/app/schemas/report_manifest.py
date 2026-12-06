@@ -57,6 +57,16 @@ class ShippedScores(BaseModel):
     p95: SixDec | None
 
 
+class RescanParams(BaseModel):
+    """The buyer re-scan test's parameters, fixed when the batch is signed (R-31, C-012): a
+    later settings change cannot change the outcome of a re-scan against this batch."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    p0: SixDec  # expected FAIL rate of shipped goods
+    alpha: SixDec  # significance level
+
+
 class ReportManifest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, populate_by_name=True)
 
@@ -91,8 +101,19 @@ class ReportManifest(BaseModel):
 
     dispatch: DispatchBlock | None = None
     shipped_scores: ShippedScores | None = None
+    rescan: RescanParams | None = None
 
 
 def manifest_dict(manifest: ReportManifest) -> dict[str, Any]:
     """The JSON object that gets hashed: wire names ("pass"), unset fields left out."""
     return manifest.model_dump(mode="json", by_alias=True, exclude_unset=True)
+
+
+def rescan_parameters(manifest: dict[str, Any] | None, settings: Any) -> tuple[str, str]:
+    """(p0, alpha) for a re-scan of a signed batch: the values signed in its manifest (R-31),
+    or, for a batch signed before they were recorded, the current RESCAN_P0 / RESCAN_ALPHA."""
+    pinned = (manifest or {}).get("rescan")
+    if pinned:
+        p = RescanParams.model_validate(pinned)
+        return p.p0, p.alpha
+    return settings.RESCAN_P0, settings.RESCAN_ALPHA

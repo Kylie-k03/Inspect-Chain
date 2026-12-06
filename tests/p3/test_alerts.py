@@ -180,9 +180,11 @@ def test_config_defaults_and_optional_settings(monkeypatch):
     cfg = aw.config("0.050000")
     assert (cfg.window_scans, cfg.min_scans, cfg.cooldown_scans) == (10, 10, 10) and cfg.unsure_rate_floor == Decimal("0.200000")
     assert cfg.buyer_max_defect_rate == Decimal("0.050000")
-    # P2's ALERT_MIN_SCANS / ALERT_COOLDOWN_SECONDS are not read: the window is always full
-    monkeypatch.setattr(aw, "get_settings", lambda: SimpleNamespace(ALERT_MIN_SCANS=20,
-                                                                    ALERT_COOLDOWN_SECONDS=600))
+    # R-30: ALERT_WINDOW_SCANS is a real setting with the agreed default
+    from backend.app.config import Settings
+    assert Settings().ALERT_WINDOW_SCANS == 30
+    assert not hasattr(Settings(), "ALERT_MIN_SCANS") and not hasattr(Settings(), "ALERT_COOLDOWN_SECONDS")
+    monkeypatch.setattr(aw, "get_settings", lambda: SimpleNamespace())
     assert aw.config() == aw.AlertConfig()
     monkeypatch.setattr(aw, "get_settings", lambda: SimpleNamespace(ALERT_K=2.0))
     with pytest.raises(TypeError):

@@ -102,6 +102,30 @@ def test_the_buyer_gets_a_consistent_result_and_it_is_stored(world, fake_vision)
     assert row.created_by == f"buyer:{world.ids['jti']}" and json.loads(row.result_json) == body
 
 
+def _sign_with(manifest: dict) -> None:
+    with WriteSession.begin() as s:
+        s.get(SignatureRow, BID).manifest_json = json.dumps(manifest)
+
+
+def test_p0_and_alpha_signed_in_the_manifest_win_over_later_settings(world, fake_vision, monkeypatch):  # noqa: F811
+    """R-31: changing the settings after signing cannot change a re-scan's outcome."""
+    from backend.app.config import get_settings
+
+    _sign_with({**MANIFEST, "rescan": {"p0": "0.030000", "alpha": "0.050000"}})
+    monkeypatch.setattr(get_settings(), "RESCAN_ALPHA", "0.200000")
+    monkeypatch.setattr(get_settings(), "RESCAN_P0", "0.100000")
+    body = _post(world, "A_buyer", *_scan(["0.300000"] * 4 + ["0.700000"])).json()
+    assert (body["alpha"], body["p0"], body["outcome"]) == ("0.050000", "0.030000", "consistent")
+
+
+def test_a_batch_signed_without_the_parameters_uses_the_settings(world, fake_vision, monkeypatch):  # noqa: F811
+    from backend.app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "RESCAN_ALPHA", "0.200000")
+    body = _post(world, "A_buyer", *_scan(["0.300000"] * 4 + ["0.700000"])).json()
+    assert body["alpha"] == "0.200000" and body["outcome"] == "inconsistent"  # 0.141266 < 0.2
+
+
 def test_two_fails_in_five_are_inconsistent(world, fake_vision):  # noqa: F811
     body = _post(world, "A_buyer", *_scan(["0.700000"] * 2 + ["0.300000"] * 3)).json()
     assert (body["outcome"], body["p_fail"]) == ("inconsistent", "0.008472")

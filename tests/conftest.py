@@ -15,5 +15,6 @@ os.environ["DATA_DIR"] = _tmp
 os.environ["DATABASE_URL"] = ""
 os.environ["JWT_SECRET"] = "test-secret"
 os.environ.setdefault("VISION_BACKBONE", "tiny-random")  # no weight download in tests
+os.environ.setdefault("REPORT_PDF", "false")  # no browser per report build; PDF tests switch it on
 for _area in ("VISION", "TRUST", "RULES", "REPORT", "AGENTS"):
     os.environ.setdefault(f"USE_STUBS_{_area}", "true")

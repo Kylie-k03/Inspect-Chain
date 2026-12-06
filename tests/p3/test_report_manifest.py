@@ -90,6 +90,15 @@ def test_shipped_scores_come_from_p2s_summary(b014):
     assert rm.manifest(b014)["shipped_scores"] == shipped_score_summary(records_for_batch(b014))
 
 
+def test_rescan_parameters_are_fixed_at_signing_from_the_settings(b014, monkeypatch):
+    """R-31: p0 and alpha are signed with the manifest, so later setting changes cannot move them."""
+    from backend.app.config import get_settings
+
+    assert rm.manifest(b014)["rescan"] == {"p0": "0.030000", "alpha": "0.050000"}
+    monkeypatch.setattr(get_settings(), "RESCAN_ALPHA", "0.010000")
+    assert rm.manifest(b014)["rescan"]["alpha"] == "0.010000"  # a batch signed now gets the new value
+
+
 def test_two_runs_give_the_same_hash(b014):
     assert canonical_sha256(rm.manifest(b014)) == canonical_sha256(rm.manifest(b014))
 

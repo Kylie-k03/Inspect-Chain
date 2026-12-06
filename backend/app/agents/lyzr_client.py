@@ -62,11 +62,6 @@ log = logging.getLogger("inspect_chain.lyzr")
 
 M = TypeVar("M", bound=BaseModel)
 
-# Defaults until P2 adds the settings (R-28); a setting of the same name wins when it exists.
-LYZR_TIMEOUT_SECONDS = 20
-LYZR_MAX_CALLS_PER_RUN = 4
-LYZR_MAX_CALLS_PER_DAY = 40
-
 AGENT_SETTINGS = {
     "review": "LYZR_AGENT_ID_REVIEW",
     "rule_drafting": "LYZR_AGENT_ID_RULE_DRAFTING",
@@ -339,8 +334,9 @@ _lock = threading.Lock()
 _run: contextvars.ContextVar[dict[str, int] | None] = contextvars.ContextVar("lyzr_run", default=None)
 
 
-def _limit(name: str, default: int) -> int:
-    return int(getattr(get_settings(), name, default))
+def _limit(name: str) -> int:
+    """LYZR_TIMEOUT_SECONDS, LYZR_MAX_CALLS_PER_RUN or LYZR_MAX_CALLS_PER_DAY (config.py, R-28)."""
+    return int(getattr(get_settings(), name))
 
 
 def _today() -> str:
@@ -367,11 +363,11 @@ def calls_today() -> int:
 def _reserve_call(run: dict[str, int]) -> str | None:
     """Count one attempt against the run and the day, or say why the budget is spent."""
     with _lock:
-        if run["calls"] >= _limit("LYZR_MAX_CALLS_PER_RUN", LYZR_MAX_CALLS_PER_RUN):
+        if run["calls"] >= _limit("LYZR_MAX_CALLS_PER_RUN"):
             return "run budget spent"
         path = _usage_file()
         usage = _read_usage(path)
-        if usage["calls"] >= _limit("LYZR_MAX_CALLS_PER_DAY", LYZR_MAX_CALLS_PER_DAY):
+        if usage["calls"] >= _limit("LYZR_MAX_CALLS_PER_DAY"):
             return "daily budget spent"
         usage["calls"] += 1
         run["calls"] += 1
@@ -484,7 +480,7 @@ def _call(agent: str, payload: dict[str, Any], schema: type[M],
         return None
 
     system, message = build_message(agent, payload, schema, data_text)
-    timeout = _limit("LYZR_TIMEOUT_SECONDS", LYZR_TIMEOUT_SECONDS)
+    timeout = _limit("LYZR_TIMEOUT_SECONDS")
     run = _run.get() or {"calls": 0}  # outside lyzr_run() a call is a run of its own
     for attempt in range(1, retries + 2):
         spent = _reserve_call(run)

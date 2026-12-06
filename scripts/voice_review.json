@@ -1,0 +1,6 @@
+{
+  "_how": "Set reviewed to true only after a native speaker has read every voiced line (scripts/gen_voice_clips.py CLIPS) in frontend/src/operator/i18n.ts. Then put the hash printed by: python -c \"import sys; sys.path.insert(0,'scripts'); import gen_voice_clips as g; print(g.text_sha(g.load_texts()['hi']))\" (use the language code) in text_sha256. Any later text change needs a new review.",
+  "en": {"reviewed": true, "reviewer": "team", "text_sha256": "874309c092f1eff8f3d10c0f3f204627c3570f3b9628616710308a40543fde6e"},
+  "hi": {"reviewed": false, "reviewer": "", "text_sha256": ""},
+  "kn": {"reviewed": false, "reviewer": "", "text_sha256": ""}
+}

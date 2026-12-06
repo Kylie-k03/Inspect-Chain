@@ -1,6 +1,8 @@
 """Dispatch decision: Ready, Hold or Re-inspect, with the numbers behind it. Owner: P2. Task 7.
 
 dispatch_decision(stats, limits) -> (decision, reasons)          contract 3.3
+decide(batch, records, pending=0) -> Decided                    no caller needed (R-25)
+for_batch(who, batch_id) -> DispatchOut                         API, tenancy-checked
 
 Every reason is collected and the decision is the most serious one:
   re_inspect  nothing scanned, or coverage below the buyer's minimum
@@ -15,6 +17,7 @@ The owner may still sign against Hold; the decision and its reasons stay on the 
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
@@ -111,6 +114,32 @@ def stats_from_records(
     return stats, figures
 
 
+NO_LIMITS_REASON = "buyer dispatch limits are not set on this batch"
+
+
+@dataclass(frozen=True)
+class Decided:
+    decision: DispatchDecision
+    reasons: list[str]
+    figures: BatchFigures
+    limits: BuyerLimits | None
+
+
+def decide(batch: Batch, records: list[dict[str, Any]], pending: int = 0) -> Decided:
+    """The dispatch decision of `batch` from its records (R-25). Pure: no caller, no database,
+    so the report manifest can use it inside the signing transaction. A batch without buyer
+    limits is always HOLD with NO_LIMITS_REASON."""
+    stats, figures = stats_from_records(
+        records, batch.size, pending, batch.model_version,
+        (batch.threshold_pass, batch.threshold_unsure) if batch.threshold_pass else None)
+    limits = BuyerLimits.model_validate_json(batch.buyer_limits_json) \
+        if batch.buyer_limits_json else None
+    if limits is None:
+        return Decided("hold", [NO_LIMITS_REASON], figures, None)
+    decision, reasons = dispatch_decision(stats, limits)
+    return Decided(decision, reasons, figures, limits)
+
+
 def for_batch(who: Principal, batch_id: str) -> DispatchOut:
     """The dispatch decision of one batch, with figures, limits and the AQL block."""
     with SessionLocal() as s:
@@ -118,16 +147,6 @@ def for_batch(who: Principal, batch_id: str) -> DispatchOut:
         records = records_for_batch(batch_id, s)
     # pending scans can only exist while the batch is open: completion refuses them
     pending = len(vision.pending_scans(batch_id)) if batch.status == "open" else 0
-    stats, figures = stats_from_records(
-        records, batch.size, pending, batch.model_version,
-        (batch.threshold_pass, batch.threshold_unsure) if batch.threshold_pass else None)
-
-    limits = BuyerLimits.model_validate_json(batch.buyer_limits_json) \
-        if batch.buyer_limits_json else None
-    if limits is None:
-        decision: DispatchDecision = "hold"
-        reasons = ["buyer dispatch limits are not set on this batch"]
-    else:
-        decision, reasons = dispatch_decision(stats, limits)
-    return DispatchOut(batch_id=batch_id, decision=decision, reasons=reasons, figures=figures,
-                       limits=limits, aql=aql_result(batch.size, records))
+    d = decide(batch, records, pending)
+    return DispatchOut(batch_id=batch_id, decision=d.decision, reasons=d.reasons, figures=d.figures,
+                       limits=d.limits, aql=aql_result(batch.size, records))

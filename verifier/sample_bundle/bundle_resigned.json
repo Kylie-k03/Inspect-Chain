@@ -3302,6 +3302,10 @@
     "overrides": 2,
     "pass": 91,
     "product_id": "P01",
+    "rescan": {
+      "alpha": "0.050000",
+      "p0": "0.030000"
+    },
     "rule_set_version": "v3",
     "rules_sha256": "cd643f2cfc649dfd0190cfb124733ac7996fa5ca923135eedfbc32c137886cba",
     "scanned": 100,
@@ -3317,6 +3321,7 @@
     "unsure_resolved": 8
   },
   "rescan_config": {
+    "alpha": "0.050000",
     "model_version": "pm-3",
     "p0": "0.030000",
     "seeded": true,
@@ -3368,13 +3373,13 @@
     "algorithm": "ed25519",
     "covers": {
       "lot": "LOT-2026-11-014",
-      "manifest": "903242ac40c1dbf78b33a507adb3eec7e11271ef1e0a03e2fa2d930fb0a1f961",
+      "manifest": "ca350e6d2678bc6c5243783ff064b695364a7582fac28d4a48095cccd0f846d1",
       "root": "e224ef5a3502cbb53db6f5f73a581ae6cbfe91338d6dbe8850e937c8856f29b0",
       "rules": "cd643f2cfc649dfd0190cfb124733ac7996fa5ca923135eedfbc32c137886cba"
     },
     "fingerprint": "F86B962EE59D9A83",
     "public_key": "2ad370fea26a8063fbb21864d3b2a7cb86f726b54555e2e55c7f4ecba98c24f5",
     "signed_at": "2026-11-26T17:30:00.000Z",
-    "value": "4c6353e93a7445e9cefddb583b196d0814c684bed717088e90bc40b1930307a0a6034a7a48e459b154b23a707d65aab8ff7134760398bdff38e5f01608d0920b"
+    "value": "3601cb2e9ac08f927977c0baa13bb6c0c37eb1e79b7f7ade5c1baa8eda51ff50444579097bd410290efecaa9e5e81d6a8a834c58fceb6dd4181cb7853c34b606"
   }
 }

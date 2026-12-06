@@ -20,9 +20,9 @@ overrides use manifest_builder.is_override(), stored values use ratio6 (six deci
 integers). Thresholds are exact ratios compared by cross-multiplication (Decimal and int,
 no division, no rounding, no floats).
 
-P2's config.py has ALERT_MIN_SCANS (20) and ALERT_COOLDOWN_SECONDS (600). They are NOT read:
-the approved design needs a full 30-scan window and a cooldown counted in scans (a replay has
-no wall clock). Request to P2 pending; until then the two settings do nothing here.
+The window comes from the ALERT_WINDOW_SCANS setting (R-30, default 30). min_scans and
+cooldown_scans always equal it: the approved design needs a full window and a cooldown counted
+in scans (a replay has no wall clock).
 """
 
 from __future__ import annotations
@@ -72,9 +72,8 @@ class AlertConfig:
     buyer_max_defect_rate: Decimal | None = None  # from the batch's buyer limits, if set
 
 
-_SETTING_NAMES = {  # optional settings, read with getattr like lyzr_client: config.py is P2's
-    # min_scans and cooldown_scans are deliberately absent: P2's ALERT_MIN_SCANS and
-    # ALERT_COOLDOWN_SECONDS mean something else (see the module docstring)
+_SETTING_NAMES = {  # ALERT_WINDOW_SCANS is in config.py; the others are optional overrides
+    # min_scans and cooldown_scans have no setting: they follow the window (module docstring)
     "window_scans": "ALERT_WINDOW_SCANS", "k": "ALERT_K",
     "defect_rate_floor": "ALERT_DEFECT_RATE_FLOOR", "override_rate_floor": "ALERT_OVERRIDE_RATE_FLOOR",
     "min_op_scans": "ALERT_MIN_OP_SCANS", "min_op_ai_fail_calls": "ALERT_MIN_OP_AI_FAIL_CALLS",
@@ -84,7 +83,7 @@ _SETTING_NAMES = {  # optional settings, read with getattr like lyzr_client: con
 
 
 def config(buyer_max_defect_rate: str | None = None) -> AlertConfig:
-    """Defaults above, each overridable by an ALERT_* setting if P2 ever adds one."""
+    """Defaults above; ALERT_WINDOW_SCANS (config.py) and any optional ALERT_* setting override them."""
     settings, defaults, values = get_settings(), AlertConfig(), {}
     for name, setting in _SETTING_NAMES.items():
         default = getattr(defaults, name)

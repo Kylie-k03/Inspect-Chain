@@ -14,8 +14,11 @@ strings and ISO-8601 UTC timestamps; no floats.
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import re
+from collections import Counter
 from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -62,6 +65,34 @@ class HistoryOut(BaseModel):
     points: list[Point]
     annotations: list[Annotation]
     rows: list[HistoryRow]
+    defect_mix_total: dict[str, int] = {}  # FAIL items by defect type over the rows shown
+
+
+def _cell(v: object) -> str:
+    """CSV cell; a text value starting like a formula is prefixed with ' (spreadsheet injection)."""
+    s = "" if v is None else ("true" if v is True else "false" if v is False else str(v))
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
+def history_csv(h: HistoryOut) -> str:
+    """The rows shown, one per batch, with the chart's p, limits and signal, and one column per
+    defect type. Seeded rows say so in the `seeded` column; a first comment line repeats the label."""
+    points = {p.batch_id: p for p in h.points}
+    types = sorted({t for r in h.rows for t in r.defect_mix})
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\n")
+    if h.label:
+        out.write(f"# {h.label}: seeded rows are illustration values, not real inspections\n")
+    w.writerow(["batch_id", "signed_at", "scanned", "pass", "fail", "unsure_resolved", "defect_rate",
+                "p", "ucl", "lcl", "signal", "model_version", "rule_set_version", "seeded",
+                *[f"fail_{t}" for t in types]])
+    for r in h.rows:
+        p = points.get(r.batch_id)
+        w.writerow([_cell(v) for v in (
+            r.batch_id, r.signed_at, r.scanned, r.pass_, r.fail, r.unsure_resolved, r.defect_rate,
+            p.p if p else None, p.ucl if p else None, p.lcl if p else None, p.signal if p else None,
+            r.model_version, r.rule_set_version, r.seeded, *[r.defect_mix.get(t, 0) for t in types])])
+    return out.getvalue()
 
 
 def _bound(value: str | None, end: bool) -> str | None:
@@ -110,7 +141,11 @@ def product_history(unit_id: str, product_id: str, date_from: str | None = None,
     shown = [r for r in rows if inside(r.signed_at)]
     shown_ids = {r.batch_id for r in shown}
     seeded = sum(1 for r in shown if r.seeded)
+    mix: Counter[str] = Counter()
+    for r in shown:
+        mix.update(json.loads(r.defect_mix_json))
     return HistoryOut(
+        defect_mix_total=dict(sorted((t, n) for t, n in mix.items() if n)),
         product_id=product_id, label=SEEDED_LABEL if seeded else None, seeded_rows=seeded,
         real_rows=len(shown) - seeded, baseline_n=BASELINE_N, sigmas=chart.sigmas, date_from=lo, date_to=hi,
         segments=chart.segments, points=[p for p in chart.points if p.batch_id in shown_ids],

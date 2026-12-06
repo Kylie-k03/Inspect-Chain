@@ -68,6 +68,7 @@ OWNER_KEY_LABEL = "inspect-chain/seeded-demo/owner-unit-01"
 ATTACKER_KEY_LABEL = "inspect-chain/seeded-demo/attacker"
 BUYER_LIMITS = {"max_defect_rate": "0.050000", "min_coverage": "1.000000"}
 RESCAN_P0 = "0.030000"
+RESCAN_ALPHA = "0.050000"
 DEFAULT_OUT = REPO_ROOT / "verifier" / "sample_bundle"
 
 GATES_OK = {"alignment": "pass", "brightness": "pass", "colour_cast": "pass",
@@ -294,6 +295,7 @@ def demo_manifest(records: list[dict[str, Any]], rules_sha: str) -> dict[str, An
         "dispatch": {"decision": decision, "reasons": reasons},
         "flags": flags,
         "shipped_scores": shipped_score_summary(records),
+        "rescan": {"p0": RESCAN_P0, "alpha": RESCAN_ALPHA},  # fixed at signing (R-31)
     }
 
 
@@ -320,6 +322,7 @@ def make_bundle(records: list[dict[str, Any]], key_label: str) -> dict[str, Any]
             "threshold_pass": T_PASS,
             "threshold_unsure": T_UNSURE,
             "p0": RESCAN_P0,
+            "alpha": RESCAN_ALPHA,
             "shipped_scores": manifest["shipped_scores"],
         },
     )

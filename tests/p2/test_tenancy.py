@@ -50,6 +50,8 @@ BODY_VALUES = {
     "provenance": ("value", "buyer"), "source_text": ("value", "probe spec"),
     "rules": ("value", [{"defect_type": "stain", "action": "reject",
                          "max_area_pct": "2.000000"}]),
+    "decision": ("value", "accepted"),  # buyer portal outcome
+    "description": ("value", "tenancy probe dispute"), "dispute_id": ("value", 1),
 }
 CALLERS = ["B_owner", "B_operator", "B_buyer"]
 PARAM = re.compile(r"{(\w+)(?::[^}]*)?}")

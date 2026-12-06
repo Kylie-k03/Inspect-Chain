@@ -163,6 +163,25 @@ def test_missing_limits_is_a_hold_not_a_crash(world, no_pending):
     assert r["reasons"] == ["buyer dispatch limits are not set on this batch"]
 
 
+@pytest.mark.parametrize("bid, finals, limits", [("B-D1", ["pass", "pass", "pass", "fail"], LIMITS),
+                                                 ("B-D2", ["pass", "pass"], None)])
+def test_decide_needs_no_caller_and_matches_the_endpoint(world, no_pending, bid, finals, limits):
+    """R-25: the report manifest runs inside the signing transaction with no caller."""
+    from backend.app.db.models_core import Batch
+    from backend.app.db.session import SessionLocal
+    from backend.app.services.report.manifest_builder import NO_LIMITS_REASON
+    from backend.app.services.rules.dispatch import decide
+    from backend.app.services.trust.append import records_for_batch
+
+    _batch_with(bid, 4, finals, limits=limits)
+    with SessionLocal() as s:
+        d = decide(s.get(Batch, bid), records_for_batch(bid, s))
+    r = world.client.get(f"/batches/{bid}/dispatch", headers=world.auth("A_owner")).json()
+    assert (d.decision, d.reasons, d.figures.model_dump()) == (r["decision"], r["reasons"], r["figures"])
+    if limits is None:
+        assert d.reasons == [NO_LIMITS_REASON] and d.limits is None  # one sentence, one place
+
+
 def test_buyer_cannot_read_the_dispatch_screen(world):
     assert world.client.get("/batches/B-A/dispatch", headers=world.auth("A_buyer")).status_code == 403
 

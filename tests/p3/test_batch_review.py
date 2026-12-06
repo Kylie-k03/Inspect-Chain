@@ -333,7 +333,7 @@ def test_one_retry_per_call_and_four_calls_at_most(b014, fake):
 
 
 def test_the_run_budget_stops_further_calls(b014, fake, monkeypatch):
-    monkeypatch.setattr(lc, "LYZR_MAX_CALLS_PER_RUN", 3)
+    monkeypatch.setattr(get_settings(), "LYZR_MAX_CALLS_PER_RUN", 3)
     f = fake(plans=["not json", PLAN_OK], reports=[lc.LyzrTimeout("t"), REPORT_OK])
     r = br.review(b014)
     assert f.tasks() == ["plan", "plan", "report"] and r.source == "template"

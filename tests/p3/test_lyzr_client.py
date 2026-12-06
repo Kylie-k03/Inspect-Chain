@@ -461,7 +461,7 @@ def test_run_budget_stops_further_calls(fake):
 
 
 def test_daily_budget_is_enforced_and_survives_a_restart(fake, monkeypatch):
-    monkeypatch.setattr(lc, "LYZR_MAX_CALLS_PER_DAY", 3)
+    monkeypatch.setattr(get_settings(), "LYZR_MAX_CALLS_PER_DAY", 3)
     f = fake(GOOD, GOOD, GOOD, GOOD)
     assert all(call() for _ in range(3))
     monkeypatch.setattr(lc, "_lock", threading.Lock())  # a "restart": count comes from the file
@@ -469,7 +469,7 @@ def test_daily_budget_is_enforced_and_survives_a_restart(fake, monkeypatch):
 
 
 def test_a_new_utc_day_has_a_fresh_budget(fake, monkeypatch):
-    monkeypatch.setattr(lc, "LYZR_MAX_CALLS_PER_DAY", 1)
+    monkeypatch.setattr(get_settings(), "LYZR_MAX_CALLS_PER_DAY", 1)
     fake(GOOD, GOOD)
     monkeypatch.setattr(lc, "_today", lambda: "2026-12-03")
     assert call() and call() is None
@@ -477,8 +477,10 @@ def test_a_new_utc_day_has_a_fresh_budget(fake, monkeypatch):
     assert call() is not None
 
 
-def test_a_setting_overrides_the_module_default(fake, monkeypatch):
-    monkeypatch.setattr(type(get_settings()), "LYZR_MAX_CALLS_PER_DAY", 0, raising=False)
+def test_budget_settings_have_the_agreed_defaults_and_a_zero_budget_blocks_every_call(fake, monkeypatch):
+    s = get_settings()
+    assert (s.LYZR_TIMEOUT_SECONDS, s.LYZR_MAX_CALLS_PER_RUN, s.LYZR_MAX_CALLS_PER_DAY) == (20, 4, 40)  # R-28
+    monkeypatch.setattr(s, "LYZR_MAX_CALLS_PER_DAY", 0)
     f = fake(GOOD)
     assert call() is None and f.calls == []
 

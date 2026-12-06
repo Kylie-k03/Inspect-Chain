@@ -198,6 +198,18 @@ def test_verifier_link_only_from_well_formed_hex(root, fp):
     assert e.value.code.value == "BAD_SHAPE"
 
 
+def test_verifier_link_uses_the_verifier_url_setting(monkeypatch):
+    from backend.app.config import get_settings
+
+    s = get_settings()
+    monkeypatch.setattr(s, "VERIFIER_URL", "")
+    monkeypatch.setattr(s, "PUBLIC_BASE_URL", "https://console.example/")
+    assert builder.verifier_url(H64, FP) == f"https://console.example/verifier/index.html#root={H64}&fp={FP}"
+    # R-24: a separately hosted page; any fragment already on the setting is replaced
+    monkeypatch.setattr(s, "VERIFIER_URL", "https://verify.example/check.html#old")
+    assert builder.verifier_url(H64, FP) == f"https://verify.example/check.html#root={H64}&fp={FP}"
+
+
 # ---- page content rules (rendered directly) -----------------------------------------------
 
 def test_zero_fails_says_no_defects_detected_within_scope(signed):

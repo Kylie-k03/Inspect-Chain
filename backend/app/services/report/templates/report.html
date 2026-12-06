@@ -15,7 +15,26 @@
   th { background: #f3f5f7; }
   td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .integrity { display: flex; gap: 24px; align-items: flex-start; }
+  .integrity > div:last-child { min-width: 0; flex: 1; }
+  .integrity a { word-break: break-all; }
   .mono { font-family: Consolas, "Courier New", monospace; word-break: break-all; }
+  .page { break-before: page; }
+  .card { border: 1px solid #c9d1d9; padding: 10px 12px; margin: 12px 0; break-inside: avoid; }
+  .card h3 { font-size: 15px; margin: 0 0 6px; }
+  .card .pics { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; margin: 8px 0; }
+  .card .pics img { max-width: 100%; border: 1px solid #c9d1d9; }
+  .card .main-pic { max-height: 360px; }
+  .placeholder { display: flex; align-items: center; justify-content: center; width: 320px; height: 200px;
+                 border: 1px dashed #8c959f; color: #57606a; text-align: center; padding: 8px; }
+  .flags { color: #9a3412; margin: 4px 0 0; padding-left: 18px; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 10px; }
+  .gallery figure { margin: 0; width: 160px; break-inside: avoid; }
+  .gallery img { width: 160px; height: 160px; object-fit: cover; border: 1px solid #c9d1d9; }
+  .gallery .placeholder { width: 160px; height: 160px; font-size: 12px; }
+  figcaption { font-size: 12px; color: #57606a; }
+  .chart { margin: 8px 0 4px; max-width: 100%; overflow-x: auto; }
+  .legend-box { display: inline-block; width: 10px; height: 10px; vertical-align: middle; margin-right: 4px; }
+  @media print { body { margin: 14mm; } }
 </style>
 </head>
 <body>
@@ -84,5 +103,121 @@
   </div>
 </div>
 <p class="muted">Every number on this page comes from the signed report manifest ({{ m.generator }}).</p>
+{% if s %}{% set e = s.evidence %}{% set g = s.gallery %}
+
+<section class="page">
+<h2>Defects found</h2>
+{% if s.total_fails == 0 %}
+<p><strong>No defects detected within scope.</strong> None of the {{ m.scanned }} inspected items was a final FAIL.</p>
+{% else %}
+<p>{{ s.total_fails }} item(s) are a final FAIL. Each card shows the photo with the inspection region (blue) and
+the located defect region (magenta), and a close-up of the region with the detector's heatmap.
+{% if s.total_fails > s.max_cards %}The first {{ s.max_cards }} cards (by serial number) are shown; the bundle holds every record.{% endif %}</p>
+{% if s.mix_svg %}<p><strong>FAIL items by defect type</strong></p><div class="chart">{{ s.mix_svg | safe }}</div>{% endif %}
+{% for c in s.cards %}
+<div class="card">
+  <h3>{{ c.serial_id }}: {{ c.defect_type }}</h3>
+  <table>
+    <tr><th>Final verdict</th><td>{{ c.final_verdict | upper }}</td><th>AI call</th><td>{{ c.ai_verdict | upper }}</td></tr>
+    <tr><th>Detector score</th><td class="num">{{ c.score }}</td><th>PASS threshold</th><td class="num">{{ c.threshold_pass }} (score {{ c.margin_text }})</td></tr>
+    <tr><th>Defect area</th><td class="num">{{ c.severity_pct }}% of the inspection region</td><th>Operator</th><td>{{ c.operator_id }}</td></tr>
+    {% if c.rule %}<tr><th>Buyer rule</th><td colspan="3">{{ c.rule }}</td></tr>{% endif %}
+    {% if c.override %}<tr><th>Decision by a person</th><td colspan="3">{{ c.override }}</td></tr>{% endif %}
+    {% if c.second_opinion %}<tr><th>Operator's own call before the AI result</th><td colspan="3">{{ c.second_opinion | upper }}</td></tr>{% endif %}
+  </table>
+  <div class="pics">
+    {% if c.photo %}<img class="main-pic" src="{{ c.photo }}" alt="Photo of {{ c.serial_id }} with the inspection region and defect region marked">{% else %}<div class="placeholder">No photo shown</div>{% endif %}
+    {% if c.closeup %}<img src="{{ c.closeup }}" alt="Heatmap close-up of the inspection region of {{ c.serial_id }}">{% endif %}
+  </div>
+  {% if c.flags %}<ul class="flags">{% for t in c.flag_text %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% if s.hourly_svg %}<p><strong>Scans and FAIL items by hour</strong></p><div class="chart">{{ s.hourly_svg | safe }}</div>{% endif %}
+</section>
+
+<section class="page">
+<h2>What was inspected</h2>
+<p><strong>{{ e.coverage_line }}</strong> (coverage {{ pct(m.coverage) }}), each inside the locked inspection region, with model {{ m.model_version }}.</p>
+{% if e.ai_pass.count %}
+<p>The AI passed {{ e.ai_pass.count }} item(s). The highest score among them was <strong>{{ e.ai_pass.highest }}</strong>
+({{ e.ai_pass.highest_serial }}), {{ e.ai_pass.margin }} below the PASS threshold {{ m.threshold_pass }}; the median was {{ e.ai_pass.median }}.</p>
+{% else %}
+<p>The AI passed no item in this batch.</p>
+{% endif %}
+{% if e.histogram %}<div class="chart">{{ e.histogram | safe }}</div>{% endif %}
+{% if e.calibration.available %}
+<p class="muted">Calibration (held-out good samples, model {{ m.model_version }}): median {{ e.calibration.heldout_median }},
+maximum {{ e.calibration.heldout_max }}, {{ e.calibration.n_samples }} samples, thresholds {{ e.calibration.status }}.</p>
+{% else %}
+<p class="muted">The calibration figures for model {{ m.model_version }} are not stored on this server, so they are not shown.</p>
+{% endif %}
+
+<h3>Items passed by a person</h3>
+{% if e.person_passed %}
+<table>
+  <tr><th>Item</th><th>AI call</th><th>Score</th><th>Decided by</th><th>Reason given</th></tr>
+{% for p in e.person_passed %}  <tr><td>{{ p.serial_id }}</td><td>{{ p.ai }}</td><td class="num">{{ p.score }}</td><td>{{ p.operator_id }}</td><td>{{ p.reason }}</td></tr>
+{% endfor %}</table>
+{% else %}
+<p>None: every shipped item was also passed by the AI.</p>
+{% endif %}
+
+<h3>UNSURE items and how they were decided</h3>
+{% if e.unsure %}
+<table>
+  <tr><th>Item</th><th>Score</th><th>Decision</th><th>Decided by</th><th>Reason given</th></tr>
+{% for u in e.unsure %}  <tr><td>{{ u.serial_id }}</td><td class="num">{{ u.score }}</td><td>{{ u.final }}</td><td>{{ u.operator_id }}</td><td>{{ u.reason }}</td></tr>
+{% endfor %}</table>
+{% else %}
+<p>The AI was not unsure about any item.</p>
+{% endif %}
+
+<h3>Capture checks</h3>
+<table>
+  <tr><th>Check</th><th>Failed</th></tr>
+{% for c in e.checks %}  <tr><td>{{ c.name }}</td><td class="num">{{ c.failed }} of {{ c.of }}</td></tr>
+{% endfor %}</table>
+{% if e.lighting %}<p class="muted">Lighting score range across the batch: {{ e.lighting[0] }} to {{ e.lighting[1] }}.</p>{% endif %}
+
+<h3>AQL sampling plan</h3>
+{% if e.aql.status == "ok" %}
+<p>{{ e.aql.message }}</p>
+<table>
+  <tr><th>Defect class</th><th>AQL</th><th>Accept / reject</th><th>Found</th><th>Within plan</th></tr>
+{% for c in e.aql.classes %}  <tr><td>{{ c.defect_class }}</td><td>{{ c.aql }}</td><td class="num">{{ c.accept }} / {{ c.reject }}</td><td class="num">{{ c.found }}</td><td>{{ "yes" if c.meets else "no" }}</td></tr>
+{% endfor %}</table>
+<p class="muted">Plan: {{ e.aql.source }}, inspection level {{ e.aql.inspection_level }}, sample size {{ e.aql.sample_size }} for a lot of {{ e.aql.lot_size }}.</p>
+{% else %}
+<p>{{ aql_status.get(e.aql.status, e.aql.message) }}</p>
+{% endif %}
+</section>
+
+<section class="page">
+<h2>Passed items</h2>
+<p>The items the AI passed with the highest scores (closest to the threshold):</p>
+<div class="gallery">
+{% for i in g.closest %}  <figure>{% if i.image %}<img src="{{ i.image }}" alt="Inspection region of {{ i.serial_id }}">{% else %}<div class="placeholder">No photo on this server</div>{% endif %}<figcaption>{{ i.serial_id }} &middot; score {{ i.score }}</figcaption></figure>
+{% else %}  <p>None.</p>
+{% endfor %}</div>
+<p>A random sample of {{ g.sample | length }} other shipped item(s), drawn from {{ g.population }} with seed {{ g.seed }}
+(the first 8 hex digits of the manifest sha256, so anyone holding the bundle can repeat the draw):</p>
+<div class="gallery">
+{% for i in g.sample %}  <figure>{% if i.image %}<img src="{{ i.image }}" alt="Inspection region of {{ i.serial_id }}">{% else %}<div class="placeholder">No photo on this server</div>{% endif %}<figcaption>{{ i.serial_id }} &middot; score {{ i.score }}</figcaption></figure>
+{% else %}  <p>None.</p>
+{% endfor %}</div>
+{% if g.images_available == 0 and (g.closest or g.sample) %}<p class="muted">No photos are stored on this server for these items (for example seeded data).</p>{% endif %}
+
+<h2>Mid-shift alerts (not part of the signed manifest)</h2>
+{% if s.alerts %}
+<ul>
+{% for a in s.alerts %}  <li>{{ a }}</li>
+{% endfor %}</ul>
+<p class="muted">Recomputed from the signed records with the alert rules the dashboard uses during the shift.</p>
+{% else %}
+<p>No alert rule fired during this batch.</p>
+{% endif %}
+</section>
+{% endif %}
 </body>
 </html>
