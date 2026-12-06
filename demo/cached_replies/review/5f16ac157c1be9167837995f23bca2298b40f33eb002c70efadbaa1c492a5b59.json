@@ -1,0 +1,4 @@
+{
+  "agent": "review",
+  "raw": "{\"steps\":[{\"tool\":\"override_stats\",\"serial_id\":\"\",\"limit\":\"\",\"why\":\"Check operator overrides and override rates because the batch has overrides.\"},{\"tool\":\"find_duplicates\",\"serial_id\":\"\",\"limit\":\"\",\"why\":\"Investigate the duplicate-image flags.\"},{\"tool\":\"lighting_and_capture_stats\",\"serial_id\":\"\",\"limit\":\"\",\"why\":\"Review lot-card, alignment, lighting, and capture issues.\"},{\"tool\":\"second_opinion_stats\",\"serial_id\":\"\",\"limit\":\"\",\"why\":\"Check operator second opinions against the AI for recorded disagreements.\"}],\"summary\":\"\",\"findings\":[],\"recommendation\":\"\"}"
+}

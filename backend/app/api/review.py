@@ -1,0 +1,45 @@
+"""Batch Review Agent routes. Owner: P3. P3 Task 5.
+
+POST /batches/{batch_id}/review          run the review, or return the cached one -> BatchReview
+GET  /batches/{batch_id}/review/traces   the latest run's steps: every call, argument and output
+
+Owner only (OwnerP): the review names operators and their override rates, so operators and
+buyers are refused with 403 by the role guard; another unit's batch is 404 (get_or_404).
+Open batches are refused with BAD_TRANSITION (409). A second POST for an unchanged batch
+returns the cached review without calling Lyzr (agents/batch_review.py).
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from .. import agents
+from ..agents.batch_review import TraceStep, latest_traces
+from ..core.errors import DomainError
+from ..core.rbac import get_or_404
+from ..db.models_core import Batch
+from ..db.session import SessionLocal
+from ..deps import OwnerP
+from ..schemas.batch_review import BatchReview
+
+router = APIRouter(tags=["review"])
+
+
+def _completed_batch(batch_id: str, who) -> None:
+    with SessionLocal() as s:
+        status = get_or_404(s, Batch, batch_id, who).status
+    if status == "open":
+        raise DomainError("BAD_TRANSITION", f"batch {batch_id} is open: the review needs a "
+                          "completed batch", {"status": status})
+
+
+@router.post("/batches/{batch_id}/review", response_model=BatchReview)
+def run_review(batch_id: str, who: OwnerP) -> BatchReview:
+    _completed_batch(batch_id, who)
+    return agents.review(batch_id)
+
+
+@router.get("/batches/{batch_id}/review/traces", response_model=list[TraceStep])
+def read_traces(batch_id: str, who: OwnerP) -> list[TraceStep]:
+    _completed_batch(batch_id, who)
+    return latest_traces(batch_id, who.unit_id)

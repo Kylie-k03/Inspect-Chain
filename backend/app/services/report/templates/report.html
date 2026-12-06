@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inspection report: batch {{ m.batch_id }}, lot {{ m.lot_id }}</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1d2329; margin: 32px; font-size: 14px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; border-bottom: 1px solid #c9d1d9; padding-bottom: 4px; }
+  .muted { color: #57606a; }
+  .seeded { background: #fff4ce; border: 2px solid #9a6700; padding: 8px 12px; font-weight: 600; margin-bottom: 16px; }
+  .decision { display: inline-block; padding: 4px 10px; font-weight: 700; border: 2px solid #1d2329; }
+  table { border-collapse: collapse; margin-top: 4px; }
+  th, td { border: 1px solid #c9d1d9; padding: 4px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f5f7; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .integrity { display: flex; gap: 24px; align-items: flex-start; }
+  .mono { font-family: Consolas, "Courier New", monospace; word-break: break-all; }
+</style>
+</head>
+<body>
+{% if m.seeded %}
+<div class="seeded" role="note">SEEDED DEMO DATA: generated for a demonstration, not the results of real inspections.</div>
+{% endif %}
+
+<h1>Inspection report</h1>
+<div class="muted">Batch {{ m.batch_id }} &middot; lot {{ m.lot_id }}{% if m.product_id %} &middot; product {{ m.product_id }}{% endif %} &middot; signed {{ signed_at }}</div>
+
+<h2>Summary</h2>
+<p><strong>{{ m.scanned }} of {{ m.batch_size }} items inspected</strong> (coverage {{ pct(m.coverage) }}).</p>
+<table>
+  <tr><th>Passed</th><td class="num">{{ m["pass"] }}</td></tr>
+  <tr><th>Failed</th><td class="num">{{ m.fail }}</td></tr>
+  <tr><th>Defect rate</th><td class="num">{{ pct(m.defect_rate) }}</td></tr>
+  <tr><th>UNSURE items decided by a person</th><td class="num">{{ m.unsure_resolved }}</td></tr>
+  <tr><th>AI calls changed by a person</th><td class="num">{{ m.overrides }}</td></tr>
+</table>
+{% if m.fail == 0 %}
+<p><strong>No defects detected within scope</strong>: the {{ m.scanned }} inspected items, inside the locked inspection region, with model {{ m.model_version }}.</p>
+{% endif %}
+<p class="muted">Thresholds: pass up to {{ m.threshold_pass }}, unsure up to {{ m.threshold_unsure }} ({{ m.threshold_status }}), model {{ m.model_version }}.</p>
+
+<h2>Dispatch decision</h2>
+<p><span class="decision">{{ decision_label }}</span></p>
+{% if m.dispatch.reasons %}
+<ul>
+{% for reason in m.dispatch.reasons %}  <li>{{ reason }}</li>
+{% endfor %}</ul>
+{% else %}
+<p>No limit was exceeded.</p>
+{% endif %}
+{% if m.buyer_limits %}
+<p class="muted">Buyer limits: defect rate at most {{ pct(m.buyer_limits.max_defect_rate) }}, coverage at least {{ pct(m.buyer_limits.min_coverage) }}.</p>
+{% endif %}
+
+<h2>Rule results</h2>
+<p class="muted">Rule set {{ m.rule_set_version }}, sha256 <span class="mono">{{ m.rules_sha256 }}</span></p>
+<table>
+  <tr><th>Defect type</th><th>Action</th><th>Limit</th><th>Source</th><th>FAIL items</th></tr>
+{% for r in rules %}  <tr><td>{{ r.defect_type }}</td><td>{{ action_label(r.action) }}</td><td>{{ limit_label(r) }}</td><td>{{ r.source }}</td><td class="num">{{ m.defect_mix.get(r.defect_type, 0) }}</td></tr>
+{% endfor %}{% for t, n in other_defects %}  <tr><td>{{ t }}</td><td>no rule</td><td>-</td><td>-</td><td class="num">{{ n }}</td></tr>
+{% endfor %}</table>
+{% if m.flags %}
+<p><strong>Audit flags</strong></p>
+<table>
+  <tr><th>Flag</th><th>Count</th></tr>
+{% for f in m.flags %}  <tr><td>{{ flag_label(f.code) }}</td><td class="num">{{ f.count }}</td></tr>
+{% endfor %}</table>
+{% else %}
+<p>No audit flags.</p>
+{% endif %}
+
+<h2>Check these records yourself</h2>
+<div class="integrity">
+  <div>{{ qr_svg | safe }}</div>
+  <div>
+    <p>The records are hash-chained and signed by the owner, so they are tamper-evident. Open the verifier
+    (scan the code or use the link) and load the bundle: it shows <strong>Records Intact</strong> only if no
+    record, count or rule was changed after signing.</p>
+    <p><a href="{{ verifier_url }}">{{ verifier_url }}</a></p>
+    <p>Root hash <span class="mono">{{ root }}</span><br>
+    Key fingerprint <span class="mono">{{ fingerprint_grouped }}</span><br>
+    Manifest sha256 <span class="mono">{{ manifest_sha256 }}</span></p>
+  </div>
+</div>
+<p class="muted">Every number on this page comes from the signed report manifest ({{ m.generator }}).</p>
+</body>
+</html>
