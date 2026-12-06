@@ -69,6 +69,52 @@ function SignedSummary({ batchId }: { batchId: string }) {
   );
 }
 
+/** The buyer's accept / reject decisions and the problems they reported (C-062). */
+function BuyerSection({ batchId }: { batchId: string }) {
+  const outcomes = useAsync(() => api.outcomes(batchId), [batchId], 15000);
+  const disputes = useAsync(() => api.disputes(batchId), [batchId], 15000);
+  const latest = outcomes.data?.[outcomes.data.length - 1];
+  return (
+    <section className="card" aria-label="Buyer">
+      <h2>Buyer</h2>
+      {latest ? (
+        <p>Current decision: <strong>{latest.decision === "accepted" ? "ACCEPTED" : "REJECTED"}</strong> on {latest.created_at.slice(0, 10)}
+          {latest.notes && <> · “{latest.notes}”</>}</p>
+      ) : <Note>The buyer has not accepted or rejected this batch yet.</Note>}
+      {outcomes.data && outcomes.data.length > 1 && (
+        <details>
+          <summary>Earlier decisions ({outcomes.data.length - 1})</summary>
+          <ul>{outcomes.data.slice(0, -1).map((o) => <li key={o.id}>{o.created_at.slice(0, 10)}: {o.decision}{o.notes ? ` · “${o.notes}”` : ""}</li>)}</ul>
+        </details>
+      )}
+      <h3>Problems reported</h3>
+      {disputes.data && disputes.data.length > 0 ? (
+        <table className="table">
+          <thead><tr><th>Status</th><th>Item</th><th>Problem</th><th>From</th><th>Date</th><th /></tr></thead>
+          <tbody>
+            {disputes.data.map((d) => (
+              <tr key={d.id}>
+                <td><Status value={d.status} /></td>
+                <td className="mono">{d.serial_id ?? "whole batch"}</td>
+                <td>{d.description}</td>
+                <td>{d.opened_by}</td>
+                <td>{d.created_at.slice(0, 10)}</td>
+                <td>{d.status === "open" && (
+                  <ActionButton kind="secondary" onAction={async () => { await api.closeDispute(batchId, d.id); await disputes.reload(); }}>
+                    Close
+                  </ActionButton>
+                )}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <Note>No problems reported.</Note>}
+      <Note>To see an item's scan, search its serial number in <Link to="/owner/lookup">Lookup</Link>.</Note>
+      <ErrorNote error={outcomes.error ?? disputes.error} />
+    </section>
+  );
+}
+
 function Amend({ batchId, onDone }: { batchId: string; onDone: () => Promise<void> }) {
   const [kind, setKind] = useState("correction");
   const [reason, setReason] = useState("");
@@ -152,6 +198,7 @@ export function Dashboard() {
 
       <section className="card"><h2>Alerts</h2><Alerts batchId={b.batch_id} /></section>
       {(b.status === "signed" || b.status === "amended") && <SignedSummary batchId={b.batch_id} />}
+      {(b.status === "signed" || b.status === "amended") && <BuyerSection batchId={b.batch_id} />}
       {can("amend") && <Amend batchId={b.batch_id} onDone={dash.reload} />}
       {d.notes.length > 0 && <ul className="note">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
       <ErrorNote error={dash.error} />

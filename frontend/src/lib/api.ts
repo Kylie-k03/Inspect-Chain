@@ -11,8 +11,8 @@ import { BUYER_EXPIRED, clearBuyerToken, getBuyerToken } from "./buyer";
 import { clearSession, getSession, SESSION_EXPIRED } from "./session";
 import type {
   Amendment, Batch, BuyerLimits, BuyerOutcome, BuyerPortal, Dashboard, Dispatch, Dispute, Health, LimitSample,
-  LoginResponse, LoginResult, Me, Notification, OtpChallenge, OtpChannel, Product, RegisterBody, RegisterResponse,
-  RegistrationStatus, ResetGrant, Roi, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
+  LoginResponse, LoginResult, LookupResult, Me, Notification, OtpChallenge, OtpChannel, Product, RegisterBody, RegisterResponse,
+  RegistrationStatus, ResetGrant, Roi, RuleDraft, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
 } from "./types";
 
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8000";
@@ -141,6 +141,8 @@ export const api = {
   confirmRule: (ruleSetId: string, defectType: string) =>
     request<RuleSet>(`/rule-sets/${enc(ruleSetId)}/rules/${enc(defectType)}/confirm`, { method: "POST" }),
   activateRuleSet: (ruleSetId: string) => request<RuleSet>(`/rule-sets/${enc(ruleSetId)}/activate`, { method: "POST" }),
+  ruleDraft: (productId: string, source_text: string) =>
+    request<RuleDraft>(`/products/${enc(productId)}/rule-draft`, { method: "POST", body: { source_text } }),
   limitSamples: (productId: string) => request<LimitSample[]>(`/products/${enc(productId)}/limit-samples`),
   uploadLimitSample: (productId: string, form: FormData) =>
     request<LimitSample>(`/products/${enc(productId)}/limit-samples`, { method: "POST", form }),
@@ -182,6 +184,9 @@ export const api = {
     request<Dispute>(`/batches/${enc(id)}/disputes`, { method: "POST", body: { description, serial_id }, as }),
   closeDispute: (id: string, dispute_id: number) =>
     request<Dispute>(`/batches/${enc(id)}/disputes/close`, { method: "POST", body: { dispute_id } }),
+  lookupScans: (by: "serial" | "lot", value: string) =>
+    request<LookupResult>(`/lookup/scans?${by}=${enc(value)}`),
+  downloadHistoryCsv: (path: string, name: string, as: Caller = "staff") => download(path, name, as),
 
   // Endpoints owned by teammates; screens show "not available yet" until they exist.
   alerts: (id: string) => request<unknown[]>(`/batches/${enc(id)}/alerts`), // P3

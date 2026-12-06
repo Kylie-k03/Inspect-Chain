@@ -72,6 +72,8 @@ export function OwnerLayout() {
           <NavLink to="/owner/rules">Rules</NavLink>
           <NavLink to="/owner/batches">Batches</NavLink>
           <NavLink to="/owner/approvals">Approvals</NavLink>
+          <NavLink to="/owner/history">History</NavLink>
+          <NavLink to="/owner/lookup">Lookup</NavLink>
         </nav>
         <span className="who">
           {session?.name} · unit {session?.unit_id}

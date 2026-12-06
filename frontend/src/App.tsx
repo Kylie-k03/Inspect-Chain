@@ -6,6 +6,8 @@ import { getSession, SESSION_EXPIRED } from "./lib/session";
 import { Approvals } from "./owner/Approvals";
 import { Batches } from "./owner/Batches";
 import { Dashboard } from "./owner/Dashboard";
+import { HistoryPage } from "./owner/HistoryPage";
+import { Lookup } from "./owner/Lookup";
 import { Rules } from "./owner/Rules";
 import { Setup } from "./owner/Setup";
 import { SignOffPage } from "./owner/SignOff";
@@ -16,7 +18,6 @@ import { LoginVerifyPage } from "./auth/Login";
 import { ForgotPage, ForgotVerifyPage, ResetPasswordPage } from "./auth/Recovery";
 import { RegisterPage, RegisterSuccessPage, VerifyContactPage } from "./auth/Register";
 import { BuyerApp } from "./buyer/BuyerApp";
-import { History } from "./buyer/History";
 import { OperatorApp } from "./operator/Operator";
 
 function RequireOwner({ children }: { children: ReactNode }) {
@@ -31,11 +32,6 @@ function RequireOwner({ children }: { children: ReactNode }) {
 function OwnerReport() {
   const { batchId = "" } = useParams();
   return <ReportView batchId={batchId} backTo={`/owner/batches/${batchId}`} backLabel="Back to the batch" />;
-}
-
-function OwnerHistory() {
-  const { productId = "" } = useParams();
-  return <History productId={productId} />;
 }
 
 /** Where an unknown address goes: the console, the buyer's page, or the sign-in page. */
@@ -71,7 +67,9 @@ export function App() {
         <Route path="batches/:batchId" element={<Dashboard />} />
         <Route path="batches/:batchId/sign" element={<SignOffPage />} />
         <Route path="batches/:batchId/report" element={<OwnerReport />} />
-        <Route path="history/:productId" element={<OwnerHistory />} />
+        <Route path="history" element={<HistoryPage />} />
+        <Route path="history/:productId" element={<HistoryPage />} />
+        <Route path="lookup" element={<Lookup />} />
         <Route path="approvals" element={<Approvals />} />
       </Route>
       <Route path="/operator/*" element={<OperatorApp />} />

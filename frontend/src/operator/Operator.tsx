@@ -14,7 +14,8 @@ import { errorText, useAsync } from "../shared/ui";
 import { newIdemKey, opApi, type PendingScan, type ScanResponse } from "./api";
 import { analyse, CHECK_ORDER, frameDiff, NEW_ITEM_DIFF, Steadiness, type Analysis, type CaptureSettings, type Pixels } from "./checks";
 import { DecisionPanel, defectTypesFor, VerdictBanner } from "./Decision";
-import { LANGS, useLang, type Key, type Lang } from "./i18n";
+import { LANGS, serverKey, useLang, type Key, type Lang } from "./i18n";
+import { useVoice } from "./voice";
 import "./operator.css";
 
 const CHECK_MS = 150;
@@ -28,6 +29,7 @@ type T = (k: Key) => string;
 export function OperatorApp() {
   const session = getSession();
   const { lang, setLang, t } = useLang();
+  const voice = useVoice(lang);
   const signOut = useSignOut();
   const factory = useFactory();
   if (!session) return <Navigate to="/login" replace />;
@@ -45,6 +47,10 @@ export function OperatorApp() {
                     aria-pressed={l.id === lang} onClick={() => setLang(l.id)}>{l.label}</button>
           ))}
         </span>
+        {voice.available && (
+          <button type="button" className={voice.on ? "primary small" : "secondary small"} aria-pressed={voice.on}
+                  onClick={voice.toggle}>{t("voice")}: {voice.on ? "on" : "off"}</button>
+        )}
         <span className="who">
           {session.name} · {factory ? `${factory.factory_name} (${factory.factory_id})` : session.unit_id}
           <button type="button" className="secondary small" onClick={() => void signOut()}>
@@ -55,7 +61,7 @@ export function OperatorApp() {
       <main className="page operator">
         <Routes>
           <Route index element={<BatchPicker t={t} />} />
-          <Route path=":batchId" element={<ScanPage t={t} lang={lang} />} />
+          <Route path=":batchId" element={<ScanPage t={t} lang={lang} say={voice.say} />} />
         </Routes>
       </main>
     </div>
@@ -85,7 +91,7 @@ export function BatchPicker({ t }: { t: T }) {
   );
 }
 
-function ScanPage({ t, lang }: { t: T; lang: Lang }) {
+function ScanPage({ t, lang, say }: { t: T; lang: Lang; say?: (key: Key | null) => void }) {
   const { batchId = "" } = useParams();
   const batch = useAsync(() => opApi.batch(batchId), [batchId]);
   const [settings, setSettings] = useState<CaptureSettings | null>(null);
@@ -120,7 +126,7 @@ function ScanPage({ t, lang }: { t: T; lang: Lang }) {
   return (
     <>
       {header}
-      <Scanner batch={b} settings={settings} t={t} lang={lang} initialPending={pending.data ?? []}
+      <Scanner batch={b} settings={settings} t={t} lang={lang} initialPending={pending.data ?? []} say={say}
                defectTypes={defectTypesFor(ruleTypes)} onRecorded={() => void batch.reload()} />
     </>
   );
@@ -149,7 +155,15 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Phase = "live" | "sending" | "wait_new_item";
 
-export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, defectTypes }: {
+const VERDICT_KEY: Record<string, Key> = { pass: "verdict_pass", fail: "verdict_fail", unsure: "verdict_unsure" };
+
+/** What to say for a scan result: the verdict, or for a rejected photo the first gate message. */
+export function spokenKey(r: ScanResponse): Key | null {
+  if (r.verdict === "rejected_frame") return serverKey(r.messages?.[0]) ?? "verdict_rejected";
+  return VERDICT_KEY[r.verdict] ?? null;
+}
+
+export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, defectTypes, say }: {
   batch: Batch;
   settings: CaptureSettings;
   t: T;
@@ -157,6 +171,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
   initialPending: PendingScan[];
   onRecorded: () => void;
   defectTypes?: string[];
+  say?: (key: Key | null) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -208,6 +223,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
       retryForm.current = null;
       setLast(r);
       setGuess(null);
+      say?.(spokenKey(r));
       if (r.verdict === "rejected_frame") {
         steady.current.reset();
         setPhase("live"); // fix what the message says; the capture fires again by itself
@@ -221,7 +237,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
       setSendError(e);
       setPhase("live");
     }
-  }, [onRecorded]);
+  }, [onRecorded, say]);
 
   const capture = useCallback(async () => {
     const video = videoRef.current;

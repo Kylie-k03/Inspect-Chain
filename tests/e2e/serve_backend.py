@@ -5,7 +5,8 @@
 Runs the real app on a throwaway data folder, with:
   * fakes for vision.current_model / pending_scans (no camera or trained model here); the real
     report service builds the manifest at signing and the HTML report after it
-  * one extra test-only route, POST /__e2e__/scans, standing in for P1's scan route
+  * test-only routes: POST /__e2e__/scans (stands in for the scan route) and GET /__e2e__/codes
+    (the one-time codes the development fallback wrote instead of sending)
   * DEMO_MODE on, so the console's banner can be checked
   * a unit U-E2E with owner "owner" / "owner-pass-e2e"
 Never import this from the app.
@@ -100,6 +101,13 @@ def main() -> None:
                 rule_id="R-stain-v1" if fail else None, rule_result="reject" if fail else None),
                 f"e2e-{body.batch_id}-{i}")
         return {"appended": len(body.finals)}
+
+    @test_router.get("/__e2e__/codes")
+    def codes() -> list:
+        """The one-time codes the dev fallback 'sent' (APP_ENV=dev, no SMTP / SMS provider)."""
+        from backend.app.services.auth.delivery import DEV_OUTBOX
+        return [{"channel": m.channel, "destination": m.destination, "purpose": m.purpose, "code": m.code}
+                for m in DEV_OUTBOX]
 
     app.include_router(test_router)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")

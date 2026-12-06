@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { DEFECT_TYPE, shortHash, toSixDecimals } from "../lib/format";
-import type { RuleAction, RuleIn, RuleSet } from "../lib/types";
+import type { RuleAction, RuleDraft, RuleIn, RuleSet } from "../lib/types";
 import { ActionButton, ErrorNote, Note, Status, useAsync } from "../shared/ui";
 import { ProductPicker } from "./Setup";
 
@@ -32,6 +32,62 @@ export function rowsToRules(rows: Row[]): { rules: RuleIn[]; problems: string[] 
   return { rules, problems };
 }
 
+const SOURCE_LABEL = { lyzr: "the rule drafting agent", cached: "a recorded agent reply (demo mode)", template: "the built-in text reader" };
+
+/** Paste the buyer's text, get a checked draft, then copy the ready rules into the editor. Saves nothing. */
+export function DraftFromText({ productId, onUse }: { productId: string; onUse: (rules: RuleIn[], text: string) => void }) {
+  const [text, setText] = useState("");
+  const [draft, setDraft] = useState<RuleDraft | null>(null);
+  const [draftedText, setDraftedText] = useState("");
+  const mustEnter = draft?.rules.filter((r) => r.status === "owner_must_enter") ?? [];
+  return (
+    <section className="card" aria-label="Draft rules from the buyer's text">
+      <h2>Draft from the buyer's text</h2>
+      <Note>Paste the buyer's quality specification. You get a draft to check: nothing is saved until you save a new
+        version below and confirm each rule.</Note>
+      <label htmlFor="draft-text">Buyer specification</label>
+      <textarea id="draft-text" rows={4} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} />
+      <ActionButton disabled={text.trim().length < 3} busyText="Drafting…" onAction={async () => {
+        setDraft(await api.ruleDraft(productId, text));
+        setDraftedText(text);
+      }}>Draft rules</ActionButton>
+      {draft && (
+        <>
+          <p className="note">Drafted by {SOURCE_LABEL[draft.source]}. Every number was checked against the sentence it came from.</p>
+          {draft.rules.length > 0 && (
+            <table className="table">
+              <thead><tr><th>Defect type</th><th>Action</th><th>Max area</th><th>Max count</th><th>From the text</th><th>Status</th></tr></thead>
+              <tbody>
+                {draft.rules.map((r, i) => (
+                  <tr key={`${r.defect_type}-${i}`}>
+                    <td>{r.defect_type}</td><td>{r.action ?? "–"}</td>
+                    <td>{r.max_area_pct ? `${r.max_area_pct}%` : "–"}</td><td>{r.max_count ?? "–"}</td>
+                    <td>{r.quote ? `“${r.quote}”` : "–"}</td>
+                    <td>{r.status === "ready" ? "✓ ready" : (
+                      <span className="error">You must enter this rule:<ul>{r.problems.map((p) => <li key={p}>{p}</li>)}</ul></span>
+                    )}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {draft.notes.length > 0 && <ul className="note">{draft.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+          <div className="row wrap actions">
+            <button type="button" className="primary" disabled={draft.ready_rules.length === 0}
+                    onClick={() => onUse(draft.ready_rules, draftedText)}>
+              Use the {draft.ready_rules.length} ready rule(s)
+            </button>
+          </div>
+          {mustEnter.length > 0 && (
+            <p className="warning">{mustEnter.length} rule(s) need you: add them in the table below yourself, with the
+              values the buyer wrote.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function NewVersion({ productId, base, onCreated }: { productId: string; base: RuleSet | null; onCreated: (r: RuleSet) => void }) {
   const [rows, setRows] = useState<Row[]>(base?.rules.map(fromRule) ?? [{ defect_type: "", action: "reject", area: "", count: "", source: "buyer" }]);
   const [provenance, setProvenance] = useState<"buyer" | "unit">(base?.provenance ?? "buyer");
@@ -40,6 +96,12 @@ function NewVersion({ productId, base, onCreated }: { productId: string; base: R
   const set = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   return (
+    <>
+    <DraftFromText productId={productId} onUse={(drafted, text) => {
+      setRows(drafted.map((r) => fromRule({ ...r, max_area_pct: r.max_area_pct ? String(Number(r.max_area_pct)) : null })));
+      setProvenance("buyer");
+      setSource(text); // the same text: the saved version records the hash of what the rules came from
+    }} />
     <section className="card">
       <h2>New version</h2>
       <Note>A rule set is never edited: saving creates a new version with a new hash, which every report shows. Each rule must then be confirmed.</Note>
@@ -80,6 +142,7 @@ function NewVersion({ productId, base, onCreated }: { productId: string; base: R
         Save as new version
       </ActionButton>
     </section>
+    </>
   );
 }
 

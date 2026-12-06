@@ -302,6 +302,28 @@ export interface Amendment {
   created_at: string;
 }
 
+// ---- rule drafting (C-063) ----------------------------------------------------------------------
+
+export interface DraftRule {
+  defect_type: string;
+  action: RuleAction | null;
+  max_area_pct: string | null;
+  max_count: number | null;
+  quote: string | null;
+  status: "ready" | "owner_must_enter";
+  problems: string[];
+}
+
+export interface RuleDraft {
+  source: "lyzr" | "cached" | "template";
+  source_sha256: string;
+  allowed_defect_types: string[];
+  rules: DraftRule[];
+  ready_rules: RuleIn[];
+  notes: string[];
+  draft_only: true;
+}
+
 // ---- buyer portal and disputes (C-062) -------------------------------------------------------
 
 export type BuyerDecision = "accepted" | "rejected";
@@ -339,6 +361,27 @@ export interface BuyerPortal {
   latest_rescan: "consistent" | "inconsistent" | "inconclusive" | null;
   my_outcome: BuyerOutcome | null;
   links: { report_pdf: string; report_html: string; bundle: string; rescans: string; rescan: string; history: string };
+}
+
+export interface ScanHit {
+  serial_id: string;
+  batch_id: string;
+  lot_id: string;
+  batch_status: string;
+  timestamp: string;
+  operator_id: string;
+  ai_verdict: string;
+  final_verdict: string;
+  detector_score: string;
+  defect_type: string | null;
+  severity_pct: string;
+  thumbnail: string | null; // data: URI, hash-checked on the server
+}
+
+export interface LookupResult {
+  query: string;
+  results: ScanHit[];
+  truncated: boolean;
 }
 
 export interface Dispute {

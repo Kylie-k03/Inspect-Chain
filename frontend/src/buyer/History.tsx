@@ -13,9 +13,9 @@
 // SEEDED. Mounted at /buyer/history (buyer) and /owner/history/:productId (owner).
 
 import { useState } from "react";
-import { API_BASE, ApiError, request } from "../lib/api";
+import { API_BASE, api, ApiError, request } from "../lib/api";
 import { fractionToPercent } from "../lib/format";
-import { ErrorNote, useAsync } from "../shared/ui";
+import { ActionButton, ErrorNote, useAsync } from "../shared/ui";
 import { buyerToken } from "./Rescan";
 
 export interface Point {
@@ -246,6 +246,36 @@ function Legend() {
   );
 }
 
+/** FAIL items by defect type over the rows shown (the server's sum), as horizontal bars. */
+function DefectMix({ data }: { data: HistoryOut }) {
+  const items = Object.entries(data.defect_mix_total ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  if (items.length === 0) return <p className="note">No FAIL items in these batches.</p>;
+  const top = Math.max(...items.map(([, n]) => n));
+  const rowH = 24;
+  const labelW = 110;
+  const barW = 420;
+  return (
+    <svg viewBox={`0 0 ${labelW + barW + 60} ${items.length * rowH + 8}`} width="100%" style={{ maxWidth: 620 }}
+         role="img" aria-label="FAIL items by defect type">
+      {items.map(([t, n], i) => {
+        const w = Math.max(2, (barW * n) / top);
+        const y = 4 + i * rowH;
+        return (
+          <g key={t}>
+            <text x={labelW - 8} y={y + 15} fontSize={12} textAnchor="end">{t}</text>
+            <rect x={labelW} y={y + 4} width={w} height={rowH - 10} fill="var(--bad, #b3261e)" fillOpacity={0.8} />
+            <text x={labelW + w + 6} y={y + 15} fontSize={12}>{n}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function csvName(props: Props): string {
+  return `history-${props.productId ?? props.batchId ?? "product"}.csv`;
+}
+
 function mixText(mix: Record<string, number>): string {
   const parts = Object.entries(mix).filter(([, c]) => c > 0).map(([t, c]) => `${t} ${c}`);
   return parts.length ? parts.join(", ") : "–";
@@ -362,6 +392,14 @@ export function History(props: Props) {
         {filter}
         {data.points.length > 0 ? <Chart data={data} /> : <p className="note">No batch in this range has scanned items to chart.</p>}
         <Legend />
+        <ActionButton kind="secondary" onAction={() => {
+          const path = historyPath(props, applied.from, applied.to)!.replace("/history", "/history.csv");
+          return api.downloadHistoryCsv(path, csvName(props), props.batchId ? "buyer" : "staff");
+        }}>Download CSV</ActionButton>
+      </section>
+      <section className="card">
+        <h3>FAIL items by defect type <SeededBadge label={data.label} /></h3>
+        <DefectMix data={data} />
       </section>
       <Table data={data} />
     </>

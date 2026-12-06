@@ -28,6 +28,14 @@ def test_every_voiced_line_exists_in_all_three_languages(texts):
     assert texts["en"]["verdict_pass"] == "PASS" and texts["hi"]["verdict_pass"] == "पास"
 
 
+def test_the_operator_screen_plays_exactly_the_generated_clips():
+    import re
+
+    src = (ROOT / "frontend" / "src" / "operator" / "voice.ts").read_text(encoding="utf-8")
+    block = re.search(r"VOICE_KEYS = \[(.*?)\]", src, re.S).group(1)
+    assert tuple(re.findall(r'"(\w+)"', block)) == g.CLIPS
+
+
 def test_the_committed_review_file_matches_the_current_english_text(texts):
     review = json.loads((ROOT / "scripts" / "voice_review.json").read_text(encoding="utf-8"))
     assert g.reviewed("en", texts["en"], review) == (True, "")

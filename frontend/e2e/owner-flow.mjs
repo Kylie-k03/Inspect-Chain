@@ -189,6 +189,52 @@ async function run() {
     await buyer.screenshot({ path: join(OUT, "buyer-portal.png"), fullPage: true });
     await buyerContext.close();
     step("buyer: link opens the portal (token removed from the address), report shown, batch accepted");
+
+    // 10. a new factory signs up (email + SMS codes), then signs in with password + code
+    const newContext = await browser.newContext({ viewport: { width: 1100, height: 1000 } });
+    const reg = await newContext.newPage();
+    const lastCode = async (channel, purpose) => {
+      const list = await (await fetch(`${API}/__e2e__/codes`)).json();
+      const hit = list.filter((m) => m.channel === channel && m.purpose === purpose).pop();
+      if (!hit) throw new Error(`no ${purpose} code sent by ${channel}`);
+      return hit.code;
+    };
+    const typeCode = async (page, code) => {
+      await page.getByLabel("Digit 1 of 6").click();
+      await page.keyboard.type(code);
+    };
+    await reg.goto(`${WEB}/login`);
+    await reg.getByRole("link", { name: "Create a factory account" }).click();
+    await reg.getByLabel("Factory / company name").fill("Second Test Factory");
+    await reg.getByLabel("Manufacturing category").selectOption({ index: 1 });
+    await reg.getByLabel("Factory address").fill("Plot 7, Industrial Area, Pune");
+    await reg.getByLabel("Your full name").fill("Asha Rao");
+    await reg.getByLabel("Username").fill("asharao");
+    await reg.getByLabel("Email address").fill("asha@factory2.example");
+    await reg.getByLabel("Mobile number with country code").fill("+91 98765 43210");
+    await reg.getByLabel("Password", { exact: true }).fill("Ridge-Paper-42");
+    await reg.getByLabel("Confirm password").fill("Ridge-Paper-42");
+    await reg.getByRole("button", { name: "Create account and send codes" }).click();
+    await reg.waitForURL("**/register/verify-email");
+    await typeCode(reg, await lastCode("email", "register_email"));
+    await reg.waitForURL("**/register/verify-mobile");
+    await typeCode(reg, await lastCode("sms", "register_mobile"));
+    await reg.waitForURL("**/register/success");
+    const factoryId = (await reg.locator("dd.mono").first().textContent()).trim();
+    if (!/^UNIT-\d{3}$/.test(factoryId)) throw new Error(`unexpected factory id ${factoryId}`);
+    await reg.getByRole("link", { name: "Sign in" }).click();
+    await reg.getByLabel("Username or email").fill("asha@factory2.example");
+    await reg.getByLabel("Password", { exact: true }).fill("Ridge-Paper-42");
+    await reg.getByRole("button", { name: "Continue" }).click();
+    await reg.waitForURL("**/login/verify");
+    await typeCode(reg, await lastCode("email", "login"));
+    await reg.waitForURL("**/owner/batches");
+    const strip = reg.getByLabel("Your factory");
+    await strip.getByText("Second Test Factory").waitFor();
+    await strip.getByText(factoryId, { exact: true }).waitFor();
+    if (await reg.getByText(batchId).count()) throw new Error("the new factory can see another factory's batch");
+    await newContext.close();
+    step(`sign-up: ${factoryId} created after email + SMS codes; sign-in with password + code; sees only its own data`);
     console.log("owner console end-to-end: PASSED");
   } catch (e) {
     await page.screenshot({ path: join(OUT, "failure.png"), fullPage: true }).catch(() => {});

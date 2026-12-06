@@ -38,7 +38,7 @@ def test_no_external_host():
 
 
 def test_seeded_is_visible_on_the_chart_and_the_table():
-    assert TSX.count("<SeededBadge label={data.label} />") == 2  # chart card and table card
+    assert TSX.count("<SeededBadge label={data.label} />") == 3  # chart card, defect-mix card and table card
     assert '<span className="seeded">SEEDED</span>' in TSX  # each seeded table row
     assert "{data.seeded_rows} seeded row(s), {data.real_rows} real row(s)." in TSX
     assert SEEDED_LABEL == "SEEDED data present"

@@ -17,6 +17,7 @@ const en = {
   scanned: "scanned",
   logout: "Log out",
   language: "Language",
+  voice: "Spoken prompts",
   changeBatch: "Change batch",
   cameraStarting: "Starting the camera…",
   cameraBlocked: "Camera not available: allow camera access for this site, then reload.",
@@ -88,6 +89,7 @@ const hi: Record<Key, string> = {
   scanned: "स्कैन हुए",
   logout: "लॉग आउट",
   language: "भाषा",
+  voice: "बोलकर निर्देश",
   changeBatch: "बैच बदलें",
   cameraStarting: "कैमरा चालू हो रहा है…",
   cameraBlocked: "कैमरा उपलब्ध नहीं: इस साइट को कैमरा की अनुमति दें, फिर पेज दोबारा खोलें।",
@@ -157,6 +159,7 @@ const kn: Record<Key, string> = {
   scanned: "ಸ್ಕ್ಯಾನ್ ಆಗಿದೆ",
   logout: "ಲಾಗ್ ಔಟ್",
   language: "ಭಾಷೆ",
+  voice: "ಧ್ವನಿ ಸೂಚನೆಗಳು",
   changeBatch: "ಬ್ಯಾಚ್ ಬದಲಿಸಿ",
   cameraStarting: "ಕ್ಯಾಮೆರಾ ಆರಂಭವಾಗುತ್ತಿದೆ…",
   cameraBlocked: "ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ: ಈ ಸೈಟ್‌ಗೆ ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನೀಡಿ, ನಂತರ ಪುಟವನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.",
@@ -239,6 +242,11 @@ const SERVER_PATTERNS: [RegExp, Key, string[]][] = [
   [/^Lot card shows (\S+); this batch is (\S+):/, "msg_lot", ["code", "lot"]],
   [/^The same photo was already sent for item (\S+):/, "msg_dup", ["serial"]],
 ];
+
+/** The text key of a server quality-gate message, or null (for the spoken prompt). */
+export function serverKey(message: string | undefined): Key | null {
+  return message ? SERVER_MSG[message] ?? null : null;
+}
 
 export function serverMessage(lang: Lang, message: string): string {
   const key = SERVER_MSG[message];
