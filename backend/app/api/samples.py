@@ -27,6 +27,7 @@ from ..deps import DbSession, OwnerP, StaffP
 from ..schemas.detection import SampleFlag, Thresholds
 from ..schemas.vision_api import ModelInfo, SampleDecision, SampleOut
 from ..services import vision
+from ..services.vision.frozen import block_model_change
 
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 
@@ -65,6 +66,7 @@ def decide_sample(product_id: str, sample_id: str, body: SampleDecision, db: DbS
 @router.post("/model", response_model=Thresholds)
 def build_model(product_id: str, db: DbSession, who: OwnerP) -> Thresholds:
     get_or_404(db, Product, product_id, who)
+    block_model_change(product_id)  # C-069: frozen thresholds stay during the demo set-up
     return vision.calibrate(product_id)
 
 

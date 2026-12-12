@@ -772,9 +772,18 @@ def cmd_dryrun(_: argparse.Namespace) -> None:
         raise SystemExit("the data folder's model/thresholds differ from the frozen file")
     out = OUT / "demo_dryrun"
     out.mkdir(parents=True, exist_ok=True)
-    rows = _score_split("demo_dryrun", set(), {})
+    root = DATASET / "demo_dryrun"
+    groups = sorted(d.name for d in root.iterdir() if d.is_dir()) if root.is_dir() else []
+    if not groups and not (root.is_dir() and any(f.is_file() for f in root.iterdir())):
+        raise SystemExit(f"no photos in {root}")
+    rows = []
+    for g in groups or [""]:  # one level of sub-folders (good/, defect/, side/), or the photos directly
+        split = f"demo_dryrun/{g}" if g else "demo_dryrun"
+        for r in _score_split(split, set(), {}):
+            r["group"] = g or "-"
+            rows.append(r)
     for r in rows:
-        r["label"] = "demo"
+        r["label"] = r["group"]  # the folder name, for the sheet; not used to judge anything
         r["band"] = _bands(float(r["score"]), float(t.threshold_pass), float(t.threshold_unsure)) if r["inspected"] else "not_inspected"
     with (out / "results.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -783,12 +792,20 @@ def cmd_dryrun(_: argparse.Namespace) -> None:
     ins = [r for r in rows if r["inspected"]]
     if ins:
         _heat_sheet(ins, "demo_dryrun/heatmaps.jpg")
+    order = {"good": 0, "side": 1, "defect": 2}
+    rows.sort(key=lambda r: (order.get(r["group"], 9), float(r["score"] or 0)))
     L = ["# Demo dry run (not part of the test, used for nothing else)", "",
          f"Frozen model `{t.model_version}`, PASS <= {t.threshold_pass}, UNSURE <= {t.threshold_unsure} "
          f"({frozen['label']}). Photos: `dataset/demo_dryrun/`. Heatmaps: `heatmaps.jpg` (same order as below, "
-         "sorted by score).", "", "| File | Verdict | Score | Gate |", "|---|---|---|---|"]
-    for r in sorted(rows, key=lambda r: float(r["score"] or 0)):
-        L.append(f"| {r['file']} | {r['band'].upper()} | {r['score'][:8] if r['score'] else '-'} | {r['gate_failed'] or 'ok'} |")
+         "grouped by folder, sorted by score). No record was created: scored with the vision service only.",
+         "", "| Folder | File | Verdict | Score | Gate |", "|---|---|---|---|---|"]
+    for r in rows:
+        L.append(f"| {r['group']} | {r['file']} | {r['band'].upper()} | {r['score'][:8] if r['score'] else '-'} | "
+                 f"{r['gate_failed'] or 'ok'} |")
+    for g in sorted({r["group"] for r in rows}, key=lambda x: order.get(x, 9)):
+        b = [r["band"] for r in rows if r["group"] == g]
+        L.append("")
+        L.append(f"- {g}: " + ", ".join(f"{k.upper()} {b.count(k)}" for k in ("pass", "unsure", "fail", "not_inspected") if b.count(k)))
     (out / "README.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 

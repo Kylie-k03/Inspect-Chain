@@ -30,6 +30,7 @@ from ..db.models_vision import Approval, ScoredScan
 from ..db.session import SessionLocal, WriteSession
 from ..schemas.common import utc_now_ms
 from . import vision
+from .vision.frozen import block_model_change
 
 RETRAIN_AFTER = 5
 
@@ -137,6 +138,7 @@ def preview(who: Principal, approval_id: str) -> dict:
     a = _pending(who, approval_id)
     if a.kind != "new_model":
         raise DomainError("BAD_SHAPE", "only a new-model approval has a preview")
+    block_model_change(a.product_id)  # C-069
     after = resolve("vision", "train")(a.product_id, make_current=False)
     payload = {**json.loads(a.payload_json), "after": after.model_dump(mode="json")}
     return _save(a, payload=payload)
@@ -152,6 +154,7 @@ def approve(who: Principal, approval_id: str, note: str | None = None) -> dict:
         out = _save(a, status="approved", payload=payload, who=who, note=note)
         _maybe_propose_new_model(a.unit_id, a.product_id)
         return out
+    block_model_change(a.product_id)  # C-069: a new model would replace frozen thresholds
     if not payload.get("after"):
         payload["after"] = resolve("vision", "train")(a.product_id, make_current=False).model_dump(mode="json")
     resolve("vision", "activate_model")(a.product_id, payload["after"]["model_version"])

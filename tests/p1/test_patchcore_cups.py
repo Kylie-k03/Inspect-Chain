@@ -188,3 +188,21 @@ def test_file_upload_is_refused_unless_switched_on(world, monkeypatch):  # noqa:
     r = _scan(world, "B-A-OPEN", b"\xff\xd8\xff\xe0not-a-photo")
     assert r.status_code == 422 and "ALLOW_FILE_SCANS" in r.json()["error"]["message"]
     assert world.client.get("/products/P-A/capture-settings", headers=world.auth("A_owner")).json()["allow_file_scans"] is False
+
+
+# C-069: frozen thresholds cannot be replaced from the owner console during the demo set-up -----
+
+def test_build_model_is_blocked_for_frozen_thresholds_while_uploads_are_on(world, monkeypatch):  # noqa: F811
+    _real(monkeypatch, files=True)
+    make_product("P-FZ", unit_id="U-A", input_size=128)
+    for i in range(10):
+        impl.add_sample("U-A", "P-FZ", jpeg(make_scene(seed=800 + i)), "u-a-owner")
+    t = impl.train("P-FZ")
+    impl.apply_thresholds("P-FZ", t.model_copy(update={"method": "labelled_zero_escape", "n_defect": 3}))
+    H = world.auth("A_owner")
+    r = world.client.post("/products/P-FZ/model", headers=H)
+    assert r.status_code == 409 and r.json()["error"]["code"] == "BAD_TRANSITION"
+    assert "frozen thresholds" in r.json()["error"]["message"]
+    assert impl.current_model("P-FZ")["threshold_pass"] == t.threshold_pass  # untouched
+    monkeypatch.setattr(get_settings(), "ALLOW_FILE_SCANS", False)
+    assert world.client.post("/products/P-FZ/model", headers=H).status_code == 200

@@ -1,0 +1,28 @@
+split,file,label,background,pose,exposure,ms,inspected,reason,gate_failed,score,glare_pct,heatmap,model_version,group,band
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (1).jpeg,defect,,,,2284.7,True,,,2.882670,0.621811,heatmaps/CUP-01/pm-456bc3f7416e-7613852b677680b665c6bf0d.png,pm-456bc3f7416e,defect,pass
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (10).jpeg,defect,,,,149.4,True,,,2.864501,1.034359,heatmaps/CUP-01/pm-456bc3f7416e-6a18ed8abdc67ff34298e45d.png,pm-456bc3f7416e,defect,pass
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (2).jpeg,defect,,,,164.9,True,,,3.305257,0.958626,heatmaps/CUP-01/pm-456bc3f7416e-e5eca4fcaa0b7d1f274b6dcb.png,pm-456bc3f7416e,defect,unsure
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (3).jpeg,defect,,,,183.7,True,,,3.473515,2.285953,heatmaps/CUP-01/pm-456bc3f7416e-e932dbfc54f09412a8bbfaaf.png,pm-456bc3f7416e,defect,fail
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (4).jpeg,defect,,,,183.5,True,,,3.215772,2.044802,heatmaps/CUP-01/pm-456bc3f7416e-64848bb0b307d17010331971.png,pm-456bc3f7416e,defect,unsure
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (5).jpeg,defect,,,,181.8,True,,,3.563541,0.980548,heatmaps/CUP-01/pm-456bc3f7416e-a44278fa8a756775881535dd.png,pm-456bc3f7416e,defect,fail
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (6).jpeg,defect,,,,166.8,True,,,3.523495,1.945153,heatmaps/CUP-01/pm-456bc3f7416e-8344497e33732fad02fa4b35.png,pm-456bc3f7416e,defect,fail
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (7).jpeg,defect,,,,174.3,True,,,3.523495,1.945153,heatmaps/CUP-01/pm-456bc3f7416e-8344497e33732fad02fa4b35.png,pm-456bc3f7416e,defect,fail
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (8).jpeg,defect,,,,179.0,True,,,3.433976,1.596381,heatmaps/CUP-01/pm-456bc3f7416e-4c6054c525ee0ff9d5dea63b.png,pm-456bc3f7416e,defect,fail
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM (9).jpeg,defect,,,,172.0,True,,,3.174904,1.723932,heatmaps/CUP-01/pm-456bc3f7416e-0298b9bdf978aec72686ec85.png,pm-456bc3f7416e,defect,unsure
+demo_dryrun/defect,WhatsApp Image 2026-12-12 at 2.23.44 PM.jpeg,defect,,,,164.8,True,,,2.924327,0.892857,heatmaps/CUP-01/pm-456bc3f7416e-638f26cacf094f6f6b843c07.png,pm-456bc3f7416e,defect,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.04 PM.jpeg,good,,,,175.4,True,,,2.371023,0.862962,heatmaps/CUP-01/pm-456bc3f7416e-fed81fce107dd34188e4ca01.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (1).jpeg,good,,,,152.2,True,,,2.215004,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-5ea70a7db781be9b18b43fd3.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (2).jpeg,good,,,,176.7,True,,,2.152893,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-c9a847b9a4d5f7582bbe56e7.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (3).jpeg,good,,,,179.4,True,,,2.136485,0.091677,heatmaps/CUP-01/pm-456bc3f7416e-6f9a24c39a76c6e625e50451.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (4).jpeg,good,,,,171.4,True,,,2.039070,0.777264,heatmaps/CUP-01/pm-456bc3f7416e-33db63641a411a7dd2b8061b.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (5).jpeg,good,,,,160.3,True,,,2.150318,1.417012,heatmaps/CUP-01/pm-456bc3f7416e-80aaf678d38704663b1db918.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (6).jpeg,good,,,,178.1,True,,,2.207160,0.880899,heatmaps/CUP-01/pm-456bc3f7416e-f137804d5f5d6f7b72e8f113.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (7).jpeg,good,,,,170.9,True,,,2.330214,0.201291,heatmaps/CUP-01/pm-456bc3f7416e-55b95a5986b60060f7f0d57f.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (8).jpeg,good,,,,153.7,True,,,2.333669,0.318878,heatmaps/CUP-01/pm-456bc3f7416e-89d65f1fa9108d3fe7fb1267.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM (9).jpeg,good,,,,178.7,True,,,2.308675,0.195312,heatmaps/CUP-01/pm-456bc3f7416e-75b98d322e7fa54d6cdf130a.png,pm-456bc3f7416e,good,pass
+demo_dryrun/good,WhatsApp Image 2026-12-12 at 2.22.05 PM.jpeg,good,,,,183.8,True,,,2.286265,1.313377,heatmaps/CUP-01/pm-456bc3f7416e-7f3e89121e19515c377ecb9b.png,pm-456bc3f7416e,good,pass
+demo_dryrun/side,WhatsApp Image 2026-12-12 at 2.27.09 PM (1).jpeg,side,,,,175.4,True,,,3.790782,4.017857,heatmaps/CUP-01/pm-456bc3f7416e-e69346758a47d72236297bf1.png,pm-456bc3f7416e,side,fail
+demo_dryrun/side,WhatsApp Image 2026-12-12 at 2.27.09 PM.jpeg,side,,,,195.1,True,,,3.254604,2.967554,heatmaps/CUP-01/pm-456bc3f7416e-2862ce831ea0af74f94fc34c.png,pm-456bc3f7416e,side,unsure
+demo_dryrun/side,WhatsApp Image 2026-12-12 at 2.27.10 PM (1).jpeg,side,,,,184.1,True,,,3.717364,1.715960,heatmaps/CUP-01/pm-456bc3f7416e-87d81674fd338487c6413972.png,pm-456bc3f7416e,side,fail
+demo_dryrun/side,WhatsApp Image 2026-12-12 at 2.27.10 PM (2).jpeg,side,,,,161.5,True,,,3.437174,1.825574,heatmaps/CUP-01/pm-456bc3f7416e-a833dddb17d695a016d9b0b0.png,pm-456bc3f7416e,side,fail
+demo_dryrun/side,WhatsApp Image 2026-12-12 at 2.27.10 PM.jpeg,side,,,,174.8,True,,,3.666591,2.212213,heatmaps/CUP-01/pm-456bc3f7416e-3c3ab2c62b8fa6277649c210.png,pm-456bc3f7416e,side,fail
