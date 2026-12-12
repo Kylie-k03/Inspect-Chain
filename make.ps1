@@ -29,10 +29,11 @@ function Run([string]$exe, [string[]]$argv) {
 switch ($Target) {
     "help" {
         Write-Output "install | install-vision | install-report | dev | test [path] | test-contract | seed | demo | clean"
-        Write-Output "web-install | web-dev | web-test | web-build | e2e | verifier"
+        Write-Output "web-install | web-dev | web-dev-lan | web-test | web-build | e2e | verifier"
     }
     "web-install" { Push-Location frontend; try { Run "npm.cmd" @("install") } finally { Pop-Location } }
     "web-dev"     { Push-Location frontend; try { Run "npm.cmd" @("run", "dev") } finally { Pop-Location } }
+    "web-dev-lan" { Push-Location frontend; try { Run "npm.cmd" @("run", "dev", "--", "--config", "vite.lan.config.mjs") } finally { Pop-Location } }
     "web-test"    { Push-Location frontend; try { Run "npm.cmd" @("run", "typecheck"); Run "npm.cmd" @("test") } finally { Pop-Location } }
     "web-build"   { Push-Location frontend; try { Run "npm.cmd" @("run", "build") } finally { Pop-Location } }
     "e2e"         { Push-Location frontend; try { Run "npm.cmd" @("run", "e2e") } finally { Pop-Location } }
