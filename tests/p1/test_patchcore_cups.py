@@ -7,6 +7,7 @@ when the ResNet-18 weights are not in the torch cache or the dataset folder is m
 
 from __future__ import annotations
 
+import argparse
 import csv
 import importlib.util
 import json
@@ -19,7 +20,7 @@ from sqlalchemy import select
 from backend.app.config import get_settings
 from backend.app.core import switch
 from backend.app.core.errors import DomainError
-from backend.app.db.models_core import Scan
+from backend.app.db.models_core import Product, Scan
 from backend.app.db.models_vision import VisionModel
 from backend.app.db.session import SessionLocal, WriteSession
 from backend.app.services.trust import testing
@@ -128,6 +129,108 @@ def test_real_cup_model_scan_review_record_and_verify(world, monkeypatch):  # no
     bundle = c.get(f"/batches/{bid}/bundle", headers=buyer).json()
     rep = verify_bundle(bundle, buyer_root=signed["signature"]["covers"]["root"], expected_fingerprint=key["fingerprint"])
     assert rep.ok and rep.label == "Records Intact"
+
+    # B2 (C-070) on the real model, through the script's own commands: new batches pin B2, the
+    # signed batch keeps method B, restore-b switches back
+    cups.cmd_apply_b2(argparse.Namespace(unit="U-A"))
+    assert impl.current_model(pid)["threshold_pass"] == "2.700000"
+    b2 = c.post("/batches", headers=H, json={"product_id": pid, "lot_id": "LOT-CUP-B2", "size": 1}).json()
+    assert (b2["threshold_pass"], b2["threshold_unsure"]) == ("2.700000", "3.402667")
+    assert b2["threshold_label"] == cups.B2_LABEL
+    old = c.get(f"/batches/{bid}", headers=H).json()
+    assert old["threshold_pass"] == "2.988784" and old["threshold_label"] == frozen.warning
+    cups.cmd_restore_b(argparse.Namespace(unit="U-A"))
+    assert impl.current_model(pid)["threshold_pass"] == "2.988784"
+    assert c.get(f"/batches/{b2['batch_id']}", headers=H).json()["threshold_pass"] == "2.700000"
+
+
+# B2 thresholds (C-070) ---------------------------------------------------------------------------
+
+def test_b2_file_only_lowers_pass_and_leaves_method_b_untouched():
+    cups = _cups()
+    b, doc_b = cups.load_frozen()
+    b2 = cups.load_b2()
+    assert (b.threshold_pass, b.threshold_unsure, doc_b["method"]) == ("2.988784", "3.402667", "B_zero_escape_fit")
+    assert (b2.threshold_pass, b2.threshold_unsure, b2.model_version) == ("2.700000", b.threshold_unsure, b.model_version)
+    assert b2.method == "labelled_post_hoc_b2" and b2.warning == cups.B2_LABEL
+    doc = json.loads(cups.B2_FILE.read_text(encoding="utf-8"))
+    assert doc["post_hoc"] == ("post-hoc, chosen after seeing development test and dry-run results; "
+                               "not an independent measurement")
+    assert doc["scope"] == "supersedes B for new demo batches only; reported test results remain method B"
+    # the costs in the file are what the stored scores give; FAIL and false rejects are unchanged
+    assert doc["stored_scores_b2"] == cups.b2_costs(2.7, 3.402667)
+    assert {k: v["unsure"] for k, v in doc["stored_scores_b2"].items()} == {"calibration": 19, "test": 11, "dry_run": 7}
+    for k, v in doc["stored_scores_b2"].items():
+        m = doc["stored_scores_method_b"][k]
+        assert (v["fail"], v["false_rejects"]) == (m["fail"], m["false_rejects"]) and v["escapes"] == 0
+
+
+def test_test_command_runs_only_with_method_b(tmp_path, monkeypatch):
+    cups = _cups()
+    b, _ = cups.load_frozen()
+    pin = lambda t: {"model_version": t.model_version, "threshold_pass": t.threshold_pass,  # noqa: E731
+                     "threshold_unsure": t.threshold_unsure, "status": t.status}
+    cups.require_method_b(pin(b), b)  # method B active: allowed
+    with pytest.raises(SystemExit, match="not the frozen method B"):
+        cups.require_method_b(pin(cups.load_b2()), b)
+    # and the test only ever reads the method-B file: B2 put in its place is refused
+    (tmp_path / "thresholds.json").write_text(cups.B2_FILE.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setattr(cups, "OUT", tmp_path)
+    with pytest.raises(SystemExit, match="not the frozen method-B file"):
+        cups.load_frozen()
+
+
+def test_b2_new_batches_pin_it_old_batches_keep_b_and_restore_b(world, monkeypatch):  # noqa: F811
+    _real(monkeypatch)
+    cups = _cups()
+    make_product("P-B2", unit_id="U-A", input_size=128)
+    testing.make_active_rule_set("P-B2", unit_id="U-A")
+    for i in range(10):
+        impl.add_sample("U-A", "P-B2", jpeg(make_scene(seed=900 + i)), "u-a-owner")
+    t = impl.train("P-B2")
+    c, H = world.client, world.auth("A_owner")
+
+    def open_batch(lot):
+        r = c.post("/batches", headers=H, json={"product_id": "P-B2", "lot_id": lot, "size": 5})
+        assert r.status_code == 201, r.text
+        return r.json()
+
+    assert open_batch("LOT-C051")["threshold_label"] is None  # the held-out rule has no label
+    b_label = "provisional, development only, fitted on the calibration defects"
+    b = t.model_copy(update={"method": "labelled_zero_escape", "n_defect": 3, "warning": b_label})
+    b2 = cups.make_b2(b, threshold_pass=f"{float(t.threshold_pass) * 0.9:.6f}")
+    assert b2.threshold_unsure == b.threshold_unsure and b2.threshold_pass < b.threshold_pass
+
+    cups.switch_thresholds("P-B2", b)
+    old = open_batch("LOT-B")
+    assert (old["threshold_pass"], old["threshold_label"]) == (b.threshold_pass, b_label)
+    cups.switch_thresholds("P-B2", b2)  # install B2
+    new = open_batch("LOT-B2")
+    assert (new["threshold_pass"], new["threshold_unsure"], new["threshold_label"]) == \
+        (b2.threshold_pass, b.threshold_unsure, cups.B2_LABEL)
+    again = c.get(f"/batches/{old['batch_id']}", headers=H).json()  # the open batch keeps method B
+    assert (again["threshold_pass"], again["threshold_label"]) == (b.threshold_pass, b_label)
+    dash = c.get(f"/batches/{new['batch_id']}/dashboard", headers=H).json()
+    assert dash["batch"]["threshold_label"] == cups.B2_LABEL
+
+    # thresholds of another model: NO_MODEL, nothing changes
+    with pytest.raises(DomainError) as e:
+        cups.switch_thresholds("P-B2", b2.model_copy(update={"model_version": "pm-000000000000"}))
+    assert e.value.code == "NO_MODEL"
+    with WriteSession.begin() as s:  # the real B2 file is for the cup model, not this one
+        s.get(Product, "P-B2").name = cups.PRODUCT_NAME
+    with pytest.raises(SystemExit, match="NO_MODEL"):
+        cups.cmd_apply_b2(argparse.Namespace(unit="U-A"))
+    assert impl.current_model("P-B2")["threshold_pass"] == b2.threshold_pass
+
+    # the frozen-threshold guard (C-069) also covers B2
+    monkeypatch.setattr(get_settings(), "ALLOW_FILE_SCANS", True)
+    assert c.post("/products/P-B2/model", headers=H).status_code == 409
+
+    cups.switch_thresholds("P-B2", b)  # restore-b
+    back = open_batch("LOT-B-AGAIN")
+    assert (back["threshold_pass"], back["threshold_label"]) == (b.threshold_pass, b_label)
+    assert c.get(f"/batches/{new['batch_id']}", headers=H).json()["threshold_pass"] == b2.threshold_pass
 
 
 # 2: stub switch ----------------------------------------------------------------------------------

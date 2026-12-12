@@ -8,6 +8,9 @@
     python scripts/patchcore_cups.py test         # score the test folders ONCE (logged)
     python scripts/patchcore_cups.py install      # put the product + frozen model into the app (unit U-01)
     python scripts/patchcore_cups.py dryrun       # score dataset/demo_dryrun (not part of the test)
+    python scripts/patchcore_cups.py freeze-b2    # write thresholds_b2.json from stored scores (once)
+    python scripts/patchcore_cups.py apply-b2     # demo: stricter B2 thresholds for NEW batches of the app's cup product
+    python scripts/patchcore_cups.py restore-b    # demo: back to method B for new batches
 
 Uses the app's own vision service (quality gate, item crop, PatchCore, store) in its own data
 folder, data/patchcore_cups/ (gitignored; rebuild with `train`). Every folder keeps one role:
@@ -516,7 +519,164 @@ def load_frozen():
     if not f.exists():
         raise SystemExit(f"{f} is missing: run `freeze` first")
     doc = json.loads(f.read_text(encoding="utf-8"))
-    return Thresholds.model_validate(doc["thresholds"]), doc
+    t = Thresholds.model_validate(doc["thresholds"])
+    if doc.get("method") != METHOD_B or t.method != "labelled_zero_escape":
+        raise SystemExit(f"{f} is not the frozen method-B file")
+    return t, doc
+
+
+def require_method_b(cur: dict, t) -> None:
+    """The test (and the dry run) run only with the frozen method-B thresholds active."""
+    if (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) != \
+            (t.model_version, t.threshold_pass, t.threshold_unsure):
+        raise SystemExit(f"active model/thresholds {cur} are not the frozen method B "
+                         f"(PASS <= {t.threshold_pass}, UNSURE <= {t.threshold_unsure}): refusing to run")
+
+
+# ---- B2: stricter PASS limit for demo batches (post-hoc; the reported test stays method B) ------
+
+METHOD_B = "B_zero_escape_fit"
+B2_FILE = OUT / "thresholds_b2.json"
+B2_PASS = "2.700000"
+B2_METHOD = "labelled_post_hoc_b2"
+B2_LABEL = "B2: stricter, post-hoc (chosen after the development test), not independently measured"
+B2_POST_HOC = ("post-hoc, chosen after seeing development test and dry-run results; "
+               "not an independent measurement")
+B2_SCOPE = "supersedes B for new demo batches only; reported test results remain method B"
+B2_SETS = {"calibration": "calibration_scores.csv", "test": "test_results.csv",
+           "dry_run": "demo_dryrun/results.csv"}
+
+
+def make_b2(b, threshold_pass: str = B2_PASS):
+    """B2 from method B: ONLY the PASS limit moves down; UNSURE stays B's, so B2 can never turn
+    a PASS or UNSURE into FAIL. Same model, same everything else."""
+    from decimal import Decimal
+
+    from backend.app.schemas.common import fmt6, utc_now_ms
+    from backend.app.schemas.detection import Thresholds
+
+    if not Decimal(0) < Decimal(threshold_pass) < Decimal(b.threshold_pass):
+        raise SystemExit(f"B2 PASS {threshold_pass} must be above 0 and below method B's {b.threshold_pass}")
+    d = b.model_dump()
+    d.update(threshold_pass=fmt6(threshold_pass), band=fmt6(Decimal(b.threshold_unsure) - Decimal(threshold_pass)),
+             method=B2_METHOD, warning=B2_LABEL, computed_at=utc_now_ms())
+    return Thresholds.model_validate(d)
+
+
+def load_b2():
+    """thresholds_b2.json -> Thresholds, checked against the frozen method-B file."""
+    from backend.app.schemas.detection import Thresholds
+
+    if not B2_FILE.exists():
+        raise SystemExit(f"{B2_FILE} is missing: run `freeze-b2` first")
+    t = Thresholds.model_validate(json.loads(B2_FILE.read_text(encoding="utf-8"))["thresholds"])
+    b, _ = load_frozen()
+    if (t.model_version, t.threshold_unsure, t.method) != (b.model_version, b.threshold_unsure, B2_METHOD) \
+            or not float(t.threshold_pass) < float(b.threshold_pass):
+        raise SystemExit(f"{B2_FILE} does not match method B (same model, same UNSURE limit, lower PASS)")
+    return t
+
+
+def b2_costs(tp: float, tu: float) -> dict:
+    """Bands on the STORED scores (nothing is scored again) of each set, at the given limits."""
+    out = {}
+    for name, rel in B2_SETS.items():
+        with (OUT / rel).open(encoding="utf-8") as f:
+            rows = [r for r in csv.DictReader(f) if r["inspected"] == "True" and r["score"]]
+        bands = [(r["label"], _bands(float(r["score"]), tp, tu)) for r in rows]
+        crushed = [float(r["score"]) for r in rows if r["label"] == "defect"]
+        out[name] = {"inspected": len(rows),
+                     "unsure": sum(b == "unsure" for _, b in bands),
+                     "fail": sum(b == "fail" for _, b in bands),
+                     "escapes": sum(lab == "defect" and b == "pass" for lab, b in bands),
+                     "false_rejects": sum(lab == "good" and b == "fail" for lab, b in bands),
+                     "lowest_crushed_score": f"{min(crushed):.6f}" if crushed else None}
+    return out
+
+
+def cmd_freeze_b2(_: argparse.Namespace) -> None:
+    if B2_FILE.exists():
+        raise SystemExit(f"{B2_FILE} exists: B2 is fixed; delete nothing, use apply-b2 / restore-b")
+    b, _ = load_frozen()
+    t = make_b2(b)
+    tp, tu, bp = float(t.threshold_pass), float(t.threshold_unsure), float(b.threshold_pass)
+    after, before = b2_costs(tp, tu), b2_costs(bp, tu)
+    lowest = min(float(v["lowest_crushed_score"]) for v in after.values() if v["lowest_crushed_score"])
+    if any(after[k]["fail"] != before[k]["fail"] for k in after):
+        raise SystemExit("B2 changed a FAIL count: it must only move PASS -> UNSURE")
+    doc = {
+        "label": B2_LABEL,
+        "post_hoc": B2_POST_HOC,
+        "scope": B2_SCOPE,
+        "date": t.computed_at[:10],
+        "method": B2_METHOD,
+        "how": (f"PASS limit set below every crushed-cup score seen in calibration, test and dry run "
+                f"(lowest {lowest:.3f}); chosen after seeing those results. UNSURE limit unchanged from "
+                f"method B ({t.threshold_unsure}), so FAIL counts and false rejects are unchanged; more "
+                "borderline items go to a person."),
+        "says_nothing_about_new_cups": "It says nothing about new cups: a milder dent scoring below "
+                                       f"{t.threshold_pass[:4]} would still pass.",
+        "official_results": "The official development-test results remain method B "
+                            "(eval/patchcore/thresholds.json, test_report.md).",
+        "thresholds": json.loads(t.model_dump_json()),
+        "method_b": {"threshold_pass": b.threshold_pass, "threshold_unsure": b.threshold_unsure,
+                     "file": "eval/patchcore/thresholds.json"},
+        "stored_scores_b2": after,
+        "stored_scores_method_b": before,
+        "score_files_sha256": {k: hashlib.sha256((OUT / v).read_bytes()).hexdigest() for k, v in B2_SETS.items()},
+    }
+    B2_FILE.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(doc, indent=2))
+
+
+def app_product_id(unit: str) -> str:
+    """The installed paper-cup product in the app database (scripts/patchcore_cups.py install)."""
+    from sqlalchemy import select
+
+    from backend.app.db.models_core import Product
+    from backend.app.db.session import SessionLocal
+
+    with SessionLocal() as s:
+        ids = list(s.scalars(select(Product.product_id).where(Product.unit_id == unit,
+                                                              Product.name == PRODUCT_NAME)))
+    if len(ids) != 1:
+        raise SystemExit(f"expected one '{PRODUCT_NAME}' product in unit {unit}, found {ids}: run `install` first")
+    return ids[0]
+
+
+def switch_thresholds(pid: str, t) -> dict:
+    """Make t the product's active thresholds (C-067 apply_thresholds) for NEW batches; open and
+    signed batches keep the thresholds they pinned. NO_MODEL unless t is for the current model."""
+    from backend.app.core.errors import DomainError
+    from backend.app.services.vision import impl
+
+    cur = impl.current_model(pid)  # NO_MODEL when there is none
+    if cur["model_version"] != t.model_version:
+        raise DomainError("NO_MODEL", f"thresholds are for model {t.model_version}, but {pid} uses "
+                                      f"{cur['model_version']}", {"model_version": cur["model_version"]})
+    return impl.apply_thresholds(pid, t.model_copy(update={"product_id": pid}))
+
+
+def _switch_cmd(args: argparse.Namespace, t, what: str) -> None:
+    from backend.app.config import get_settings
+    from backend.app.core.errors import DomainError
+
+    print(f"app database: {get_settings().DATABASE_URL}")
+    pid = app_product_id(args.unit)
+    try:
+        out = switch_thresholds(pid, t)
+    except DomainError as e:  # NO_MODEL: nothing was changed
+        raise SystemExit(f"{e.code.value}: {e.message}; nothing was changed") from None
+    print(f"{pid}: {what} active for NEW batches: PASS <= {out['threshold_pass']}, "
+          f"UNSURE <= {out['threshold_unsure']} ({out['method']}). Existing batches keep what they pinned.")
+
+
+def cmd_apply_b2(args: argparse.Namespace) -> None:
+    _switch_cmd(args, load_b2(), "B2")
+
+
+def cmd_restore_b(args: argparse.Namespace) -> None:
+    _switch_cmd(args, load_frozen()[0], "method B")
 
 
 def cmd_freeze(args: argparse.Namespace) -> None:
@@ -595,9 +755,7 @@ def cmd_test(args: argparse.Namespace) -> None:
     from backend.app.services.vision import impl
 
     t, frozen = load_frozen()
-    cur = impl.current_model(PRODUCT)
-    if (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) != (t.model_version, t.threshold_pass, t.threshold_unsure):
-        raise SystemExit(f"installed model/thresholds {cur} differ from the frozen file: refusing to test")
+    require_method_b(impl.current_model(PRODUCT), t)  # never B2 or anything else
     log = OUT / "test_runs.jsonl"
     runs = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
     if runs and not args.again:
@@ -723,6 +881,9 @@ def install_product(c, headers: dict, log=print) -> str:
     if cur and (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) == \
             (t.model_version, t.threshold_pass, t.threshold_unsure):
         log(f"model {t.model_version} with the frozen thresholds is already current")
+    elif cur and (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) == \
+            (t.model_version, B2_PASS, t.threshold_unsure):
+        log(f"model {t.model_version} is current with the B2 thresholds; left as is (restore-b switches back)")
     else:
         built = impl.train(pid, make_current=False)  # a candidate: not used by any batch yet
         if built.model_version != t.model_version:
@@ -767,9 +928,7 @@ def cmd_dryrun(_: argparse.Namespace) -> None:
     from backend.app.services.vision import impl
 
     t, frozen = load_frozen()
-    cur = impl.current_model(PRODUCT)
-    if (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) != (t.model_version, t.threshold_pass, t.threshold_unsure):
-        raise SystemExit("the data folder's model/thresholds differ from the frozen file")
+    require_method_b(impl.current_model(PRODUCT), t)
     out = OUT / "demo_dryrun"
     out.mkdir(parents=True, exist_ok=True)
     root = DATASET / "demo_dryrun"
@@ -831,6 +990,13 @@ def main() -> int:
     i.add_argument("--password", default="demo-owner-pass")
     i.set_defaults(fn=cmd_install)
     sub.add_parser("dryrun", help="score dataset/demo_dryrun with the frozen model").set_defaults(fn=cmd_dryrun)
+    sub.add_parser("freeze-b2", help="write thresholds_b2.json from the stored scores (refuses to run twice)") \
+        .set_defaults(fn=cmd_freeze_b2)
+    for name, fn, what in (("apply-b2", cmd_apply_b2, "B2 (stricter PASS, post-hoc)"),
+                           ("restore-b", cmd_restore_b, "the frozen method B")):
+        p = sub.add_parser(name, help=f"app database: {what} thresholds for NEW batches of the cup product")
+        p.add_argument("--unit", default="U-01")
+        p.set_defaults(fn=fn)
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     args.fn(args)

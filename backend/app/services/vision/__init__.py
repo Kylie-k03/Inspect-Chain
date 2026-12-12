@@ -48,6 +48,13 @@ def pending_scans(batch_id: str) -> list[str]:
     return resolve("vision", "pending_scans")(batch_id)
 
 
+def threshold_label(model_version: str | None, threshold_pass: str | None,
+                    threshold_unsure: str | None) -> str | None:
+    """Display label of the labelled thresholds (C-067) a batch pinned, or None (C-070).
+    Read-only, for the owner's batch page; never hashed or signed."""
+    return resolve("vision", "threshold_label")(model_version, threshold_pass, threshold_unsure)
+
+
 # PROPOSED additions (contract log C-048, C-055). Used by P1's scan route only.
 
 

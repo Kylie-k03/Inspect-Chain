@@ -150,3 +150,22 @@ defects."**
 - The file is `eval/patchcore/thresholds.json`. `freeze` refuses to run a second time.
 - No tuning after this point. The test split is scored once with these values, and every run
   is logged in `test_runs.jsonl`.
+
+## B2: stricter PASS limit for demo batches (post-hoc)
+
+**Post-hoc, chosen after seeing development test and dry-run results; not an independent
+measurement.** The official development-test results remain method B (`thresholds.json`,
+`test_report.md`); nothing in them was changed or scored again.
+
+- **Thresholds:** PASS ≤ 2.700000, UNSURE ≤ 3.402667. This is the same model, `pm-456bc3f7416e`,
+  with the same preprocessing and crop. The file is `eval/patchcore/thresholds_b2.json`, and
+  the label is "B2: stricter, post-hoc (chosen after the development test), not independently
+  measured".
+- **Method:** the PASS limit is set below every crushed-cup score seen in calibration, test and
+  dry run (the lowest is 2.735), and was chosen after seeing those results. The UNSURE limit is
+  method B's.
+- **Cost on the stored scores:** UNSURE 19/54 calibration, 11/26 test and 7/27 dry run (method
+  B: 15, 6 and 4). FAIL counts and false rejects are unchanged.
+- **It says nothing about new cups:** a milder dent scoring below 2.70 would still pass.
+- **Scope:** B2 supersedes B for new demo batches only. Batches already opened keep the
+  thresholds they pinned.

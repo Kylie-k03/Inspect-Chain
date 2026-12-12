@@ -494,6 +494,22 @@ def current_model(product_id: str) -> dict:
             "threshold_unsure": t.threshold_unsure, "status": t.status}
 
 
+def threshold_label(model_version: str | None, threshold_pass: str | None,
+                    threshold_unsure: str | None) -> str | None:
+    """The label (`warning`) of the labelled thresholds (C-067, `method` set) a batch pinned,
+    found in the model's calibration history by the pinned numbers; None for the C-051 rule or
+    when nothing matches. Display only (C-070): the batch pins the numbers, not this text."""
+    if not (model_version and threshold_pass and threshold_unsure):
+        return None
+    with SessionLocal() as s:
+        row = s.get(VisionModel, model_version)
+        history = json.loads(row.history_json or "[]") if row is not None else []
+    for t in reversed(history):  # the latest calibration with these numbers
+        if (t.get("threshold_pass"), t.get("threshold_unsure")) == (threshold_pass, threshold_unsure):
+            return t.get("warning") if t.get("method") else None
+    return None
+
+
 def model_history(product_id: str) -> list[dict]:
     with SessionLocal() as s:
         rows = s.scalars(select(VisionModel).where(VisionModel.product_id == product_id)

@@ -175,6 +175,7 @@ export function Dashboard() {
       {b.seeded && <p className="seeded">SEEDED demo batch: not real inspections.</p>}
       <p className="note">Lot {b.lot_id} · product {b.product_id} · model {b.model_version ?? "–"} (PASS ≤ {b.threshold_pass ?? "–"},
         UNSURE ≤ {b.threshold_unsure ?? "–"}, {b.threshold_status ?? "–"}) · rules {b.rule_set_version ?? "–"} {shortHash(b.rules_sha256)}</p>
+      {b.threshold_label && <p className="note">Thresholds: {b.threshold_label}</p>}
 
       <div className="row wrap actions" aria-label="Batch actions">
         {can("complete") && <ActionButton onAction={async () => { await api.complete(b.batch_id); await dash.reload(); }}>Mark complete</ActionButton>}

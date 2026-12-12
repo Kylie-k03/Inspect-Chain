@@ -109,6 +109,7 @@ class BatchOut(BaseModel):
     threshold_pass: str | None
     threshold_unsure: str | None
     threshold_status: str | None
+    threshold_label: str | None = None  # C-070: display only, from the vision service; not pinned, hashed or signed
     rule_set_version: str | None
     rules_sha256: Sha256Hex | None
     roi: RoiTemplate | None

@@ -133,6 +133,7 @@ export interface Batch {
   threshold_pass: string | null;
   threshold_unsure: string | null;
   threshold_status: string | null;
+  threshold_label?: string | null; // display only (C-070): the label of labelled thresholds
   rule_set_version: string | null;
   rules_sha256: string | null;
   roi: Roi | null;

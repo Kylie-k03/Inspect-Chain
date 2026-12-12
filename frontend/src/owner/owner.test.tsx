@@ -66,6 +66,19 @@ describe("Dashboard", () => {
     at("/owner/batches/B-001", "/owner/batches/:batchId", <Dashboard />);
     expect(await screen.findByText(/SEEDED demo batch/)).toBeTruthy();
   });
+
+  it("shows the label of the batch's pinned thresholds, and nothing when there is none", async () => {
+    loginAsOwner();
+    const label = "B2: stricter, post-hoc (chosen after the development test), not independently measured";
+    mockApi({ "GET /batches/B-001/dashboard": dashboard({ ...BATCH, threshold_label: label } as typeof BATCH) });
+    const { unmount } = at("/owner/batches/B-001", "/owner/batches/:batchId", <Dashboard />);
+    expect(await screen.findByText(`Thresholds: ${label}`)).toBeTruthy();
+    unmount();
+    mockApi({ "GET /batches/B-001/dashboard": dashboard() });
+    at("/owner/batches/B-001", "/owner/batches/:batchId", <Dashboard />);
+    expect(await screen.findByText("Dispatch: HOLD")).toBeTruthy();
+    expect(screen.queryByText(/^Thresholds:/)).toBeNull();
+  });
 });
 
 describe("Sign-off", () => {

@@ -87,6 +87,11 @@ def current_model(product_id: str) -> dict:
             "threshold_unsure": T_UNSURE, "status": "provisional"}
 
 
+def threshold_label(model_version: str | None, threshold_pass: str | None,
+                    threshold_unsure: str | None) -> str | None:
+    return None  # the stub's thresholds carry no label
+
+
 def pending_scans(batch_id: str) -> list[str]:
     """Pending scans are real rows written by the scan route (also in stub mode), so the stub
     reads them too: completion is blocked the same way while the detector is stubbed."""

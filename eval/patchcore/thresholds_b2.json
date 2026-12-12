@@ -1,0 +1,88 @@
+{
+  "label": "B2: stricter, post-hoc (chosen after the development test), not independently measured",
+  "post_hoc": "post-hoc, chosen after seeing development test and dry-run results; not an independent measurement",
+  "scope": "supersedes B for new demo batches only; reported test results remain method B",
+  "date": "2026-12-12",
+  "method": "labelled_post_hoc_b2",
+  "how": "PASS limit set below every crushed-cup score seen in calibration, test and dry run (lowest 2.735); chosen after seeing those results. UNSURE limit unchanged from method B (3.402667), so FAIL counts and false rejects are unchanged; more borderline items go to a person.",
+  "says_nothing_about_new_cups": "It says nothing about new cups: a milder dent scoring below 2.70 would still pass.",
+  "official_results": "The official development-test results remain method B (eval/patchcore/thresholds.json, test_report.md).",
+  "thresholds": {
+    "product_id": "CUP-01",
+    "model_version": "pm-456bc3f7416e",
+    "threshold_pass": "2.700000",
+    "threshold_unsure": "3.402667",
+    "status": "provisional",
+    "n_samples": 26,
+    "heldout_max": "3.398524",
+    "heldout_median": "2.489031",
+    "margin": "0.000000",
+    "band": "0.702667",
+    "computed_at": "2026-12-12T13:57:49.457Z",
+    "warning": "B2: stricter, post-hoc (chosen after the development test), not independently measured",
+    "method": "labelled_post_hoc_b2",
+    "n_defect": 28
+  },
+  "method_b": {
+    "threshold_pass": "2.988784",
+    "threshold_unsure": "3.402667",
+    "file": "eval/patchcore/thresholds.json"
+  },
+  "stored_scores_b2": {
+    "calibration": {
+      "inspected": 54,
+      "unsure": 19,
+      "fail": 19,
+      "escapes": 0,
+      "false_rejects": 0,
+      "lowest_crushed_score": "3.103410"
+    },
+    "test": {
+      "inspected": 26,
+      "unsure": 11,
+      "fail": 7,
+      "escapes": 0,
+      "false_rejects": 2,
+      "lowest_crushed_score": "2.735102"
+    },
+    "dry_run": {
+      "inspected": 27,
+      "unsure": 7,
+      "fail": 9,
+      "escapes": 0,
+      "false_rejects": 0,
+      "lowest_crushed_score": "2.864501"
+    }
+  },
+  "stored_scores_method_b": {
+    "calibration": {
+      "inspected": 54,
+      "unsure": 15,
+      "fail": 19,
+      "escapes": 0,
+      "false_rejects": 0,
+      "lowest_crushed_score": "3.103410"
+    },
+    "test": {
+      "inspected": 26,
+      "unsure": 6,
+      "fail": 7,
+      "escapes": 3,
+      "false_rejects": 2,
+      "lowest_crushed_score": "2.735102"
+    },
+    "dry_run": {
+      "inspected": 27,
+      "unsure": 4,
+      "fail": 9,
+      "escapes": 3,
+      "false_rejects": 0,
+      "lowest_crushed_score": "2.864501"
+    }
+  },
+  "score_files_sha256": {
+    "calibration": "69fb03baf82d5a992c0ffd000b8b10fae1dec99fdd2effdac9a563a86a71fb6c",
+    "test": "c5f68bf2e16ee887a6d4d6299c5a03300fd044c77bfbea1246744da80cc8055e",
+    "dry_run": "54a31bef64129c853675526645f635f05579a5a52a64c88530aca49f1cd4e34c"
+  }
+}

@@ -168,6 +168,14 @@ def set_capture_config(who: Principal, product_id: str, body: CaptureConfigUpdat
 
 # ---- batches ------------------------------------------------------------------------------
 
+def _threshold_label(b: Batch) -> str | None:
+    """Display label of the batch's pinned thresholds (C-070). Never blocks a batch response."""
+    try:
+        return vision.threshold_label(b.model_version, b.threshold_pass, b.threshold_unsure)
+    except DomainError:
+        return None
+
+
 def batch_out(b: Batch, who: Principal | None = None) -> BatchOut:
     return BatchOut(
         allowed_actions=allowed_actions(b.status, who.role.value) if who else [],
@@ -175,6 +183,7 @@ def batch_out(b: Batch, who: Principal | None = None) -> BatchOut:
         status=b.status, record_count=b.record_count, chain_tip=b.chain_tip,
         model_version=b.model_version, threshold_pass=b.threshold_pass,
         threshold_unsure=b.threshold_unsure, threshold_status=b.threshold_status,
+        threshold_label=_threshold_label(b),
         rule_set_version=b.rule_set_version, rules_sha256=b.rules_sha256,
         roi=RoiTemplate.model_validate(_load(b.roi_json)) if b.roi_json else None,
         buyer_limits=BuyerLimits.model_validate(_load(b.buyer_limits_json))
