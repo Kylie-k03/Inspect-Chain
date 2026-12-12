@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, notAvailable } from "../lib/api";
 import { fractionToPercent, groupFingerprint, shortHash } from "../lib/format";
-import type { Dashboard as DashboardData, Dispatch } from "../lib/types";
+import type { BatchReviewSummary, Dashboard as DashboardData, Dispatch } from "../lib/types";
 import { ActionButton, ErrorNote, Note, Status, useAsync } from "../shared/ui";
 
 const DECISION = { ready: "READY", hold: "HOLD", re_inspect: "RE-INSPECT" } as const;
@@ -47,6 +47,23 @@ function Alerts({ batchId }: { batchId: string }) {
   if (alerts.error) return <ErrorNote error={alerts.error} />;
   const list = alerts.data ?? [];
   return list.length ? <ul>{list.map((a, i) => <li key={i}><code>{JSON.stringify(a)}</code></li>)}</ul> : <Note>No alerts.</Note>;
+}
+
+function BatchReview({ batchId }: { batchId: string }) {
+  const [review, setReview] = useState<BatchReviewSummary | null>(null);
+  return (
+    <section className="card" aria-label="Batch review">
+      <ActionButton kind="secondary" busyText="Reviewing…" onAction={async () => {
+        setReview(await api.reviewBatch(batchId));
+      }}>Run batch review</ActionButton>
+      <div aria-live="polite">
+        {review && <>
+          <p>{review.summary}</p>
+          <p className="note">Source: <strong>{review.source === "lyzr" ? "Lyzr" : review.source}</strong></p>
+        </>}
+      </div>
+    </section>
+  );
 }
 
 function SignedSummary({ batchId }: { batchId: string }) {
@@ -176,6 +193,7 @@ export function Dashboard() {
 
       <Tiles d={d} />
       {d.dispatch ? <DispatchBox dispatch={d.dispatch} /> : null}
+      {b.batch_id === batchId && b.status !== "open" && <BatchReview key={batchId} batchId={batchId} />}
       {d.figures.blocking_flags.length > 0 && (
         <section className="card"><h2>Integrity flags</h2><ul>{d.figures.blocking_flags.map((f) => <li key={f}>{f}</li>)}</ul></section>
       )}

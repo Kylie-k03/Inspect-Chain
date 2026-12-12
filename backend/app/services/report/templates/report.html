@@ -104,6 +104,9 @@
 </div>
 <p class="muted">Every number on this page comes from the signed report manifest ({{ m.generator }}).</p>
 {% if s %}{% set e = s.evidence %}{% set g = s.gallery %}
+{% if s.file_uploads %}
+<p><strong>Photo uploads (source=file)</strong><br>{{ s.file_uploads | join(", ") }}</p>
+{% endif %}
 
 <section class="page">
 <h2>Defects found</h2>

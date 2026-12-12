@@ -10,7 +10,7 @@
 import { BUYER_EXPIRED, clearBuyerToken, getBuyerToken } from "./buyer";
 import { clearSession, getSession, SESSION_EXPIRED } from "./session";
 import type {
-  Amendment, Batch, BuyerLimits, BuyerOutcome, BuyerPortal, Dashboard, Dispatch, Dispute, Health, LimitSample,
+  Amendment, Batch, BatchReviewSummary, BuyerLimits, BuyerOutcome, BuyerPortal, Dashboard, Dispatch, Dispute, Health, LimitSample,
   LoginResponse, LoginResult, LookupResult, Me, Notification, OtpChallenge, OtpChannel, Product, RegisterBody, RegisterResponse,
   RegistrationStatus, ResetGrant, Roi, RuleDraft, RuleIn, RuleSet, SignatureView, SignOff, SigningKey,
 } from "./types";
@@ -152,6 +152,7 @@ export const api = {
   createBatch: (body: { product_id: string; lot_id: string; size: number; buyer_limits: BuyerLimits | null }) =>
     request<Batch>("/batches", { method: "POST", body }),
   dashboard: (id: string) => request<Dashboard>(`/batches/${enc(id)}/dashboard`),
+  reviewBatch: (id: string) => request<BatchReviewSummary>(`/batches/${enc(id)}/review`, { method: "POST" }),
   dispatch: (id: string) => request<Dispatch>(`/batches/${enc(id)}/dispatch`),
   complete: (id: string) => request<Batch>(`/batches/${enc(id)}/complete`, { method: "POST" }),
   reopen: (id: string) => request<Batch>(`/batches/${enc(id)}/reopen`, { method: "POST" }),

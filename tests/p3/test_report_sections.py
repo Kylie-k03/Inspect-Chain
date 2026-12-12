@@ -241,6 +241,14 @@ def test_hourly_chart_counts_scans_and_fails_per_hour():
 
 # ---- evidence and gallery -----------------------------------------------------------------
 
+def test_photo_uploads_list_only_records_with_the_signed_file_marker(scan_data):
+    live = _rec(1, camera_id="rear 960x1280")
+    upload = _rec(2, camera_id="source=file upload 960x1280")
+    report = _html(_batch(), [live, upload])
+    assert f'Photo uploads (source=file)</strong><br>{upload["serial_id"]}</p>' in report
+    assert "Photo uploads (source=file)" not in _html(_batch(), [live])
+
+
 def test_clean_batch_still_shows_its_evidence(scan_data):
     recs = [_rec(i, score=f"0.{300 + i:03d}000") for i in range(1, 11)]
     html = _html(_batch(), recs)

@@ -26,6 +26,7 @@ describe("Dashboard", () => {
     expect(screen.getByText("75.0%")).toBeTruthy(); // yield
     expect(screen.getByRole("button", { name: "Mark complete" })).toBeTruthy();
     expect(screen.queryByText("Review and sign")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Run batch review" })).toBeNull();
     expect(screen.queryByText("Download bundle.json")).toBeNull();
     expect(await screen.findByText(/alert service \(P3\)/)).toBeTruthy(); // P3 route missing
   });
@@ -39,6 +40,24 @@ describe("Dashboard", () => {
     expect(screen.queryByRole("button", { name: "Mark complete" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Add an amendment" })).toBeTruthy();
+  });
+
+  it.each([
+    ["lyzr", "Lyzr"], ["cached", "cached"], ["template", "template"], ["stub", "stub"],
+  ])("shows the returned %s source and keeps the computed dispatch", async (source, label) => {
+    loginAsOwner();
+    const calls = mockApi({
+      "GET /batches/B-001/dashboard": dashboard({ ...BATCH, status: "complete" }),
+      "POST /batches/B-001/review": { summary: "A human reviewed the flagged items.", source },
+    });
+    at("/owner/batches/B-001", "/owner/batches/:batchId", <Dashboard />);
+    const button = await screen.findByRole("button", { name: "Run batch review" });
+    expect(calls.some(c => c.path.endsWith("/review"))).toBe(false);
+    fireEvent.click(button);
+    expect(await screen.findByText("A human reviewed the flagged items.")).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText("Dispatch: HOLD")).toBeTruthy();
+    expect(calls.filter(c => c.method === "POST" && c.path === "/batches/B-001/review")).toHaveLength(1);
   });
 
   it("labels seeded batches", async () => {

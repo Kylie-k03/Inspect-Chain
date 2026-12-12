@@ -222,6 +222,11 @@ export interface OperatorStats {
   fail_override_rate: string | null;
 }
 
+export interface BatchReviewSummary {
+  source: "lyzr" | "cached" | "template" | "stub";
+  summary: string;
+}
+
 export interface Dashboard {
   batch: Batch;
   figures: BatchFigures;

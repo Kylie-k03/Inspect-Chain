@@ -155,6 +155,7 @@ def report_sections(batch: Batch, manifest: dict[str, Any], records: list[dict[s
 
     card_list, total_fails = cards.defect_cards(batch, records)
     return {
+        "file_uploads": [r["serial_id"] for r in records if r["camera_id"].startswith("source=file ")],
         "cards": card_list,
         "total_fails": total_fails,
         "max_cards": cards.MAX_CARDS,
