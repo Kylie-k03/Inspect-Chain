@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,6 +22,10 @@ from ...schemas.batch import RoiTemplate
 class CaptureConfig(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
+    # gray card: "on" = required (normalise white balance and brightness to it); "off" = photos
+    # without a card (hand-held capture): no normalisation, and the card-based checks (gray_card,
+    # clipped, brightness, colour_cast) are left out of the result rather than reported as passed.
+    gray_card: Literal["on", "off"] = "on"
     # gray card: fixed box from setup (reference-image pixels); None -> colour search
     card_box: tuple[int, int, int, int] | None = None
     card_target: int = Field(default=118, ge=40, le=220)  # 8-bit level the card is normalised to
@@ -43,6 +48,32 @@ class CaptureConfig(BaseModel):
     use_clahe: bool = False
     align: bool = True
     min_align_matches: int = 12
+
+    # automatic item crop inside the ROI (vision/cupcrop.py), for photos without a fixed rig.
+    # No item found -> check "item_found" fails: the photo is NOT inspected (never a PASS).
+    item_crop: bool = False
+    crop_dark_max_v: int = Field(default=60, ge=1, le=255)
+    crop_dark_rel: float = Field(default=0.45, gt=0, le=1)
+    crop_min_area_frac: float = Field(default=0.02, gt=0, lt=1)
+    crop_pad: float = Field(default=0.10, ge=0, le=1)
+
+    def crop_key(self) -> str:
+        """The crop rule as stored with a model (empty when off): part of model_version."""
+        if not self.item_crop:
+            return ""
+        return json.dumps({"method": "dark_item/1", "dark_max_v": self.crop_dark_max_v,
+                           "dark_rel": f"{self.crop_dark_rel:.6f}",
+                           "min_area_frac": f"{self.crop_min_area_frac:.6f}",
+                           "pad": f"{self.crop_pad:.6f}"}, sort_keys=True)
+
+    @classmethod
+    def crop_update(cls, key: str) -> dict:
+        """crop_key() -> the config fields it fixes (for scoring with a stored model)."""
+        if not key:
+            return {"item_crop": False}
+        d = json.loads(key)
+        return {"item_crop": True, "crop_dark_max_v": int(d["dark_max_v"]), "crop_dark_rel": float(d["dark_rel"]),
+                "crop_min_area_frac": float(d["min_area_frac"]), "crop_pad": float(d["pad"])}
 
 
 class ProductCapture(BaseModel):

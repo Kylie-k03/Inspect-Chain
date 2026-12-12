@@ -70,6 +70,11 @@ class Thresholds(BaseModel):
     band: SixDec
     computed_at: UtcTimestamp
     warning: str | None = None  # e.g. "samples nearly identical: thresholds are not meaningful"
+    # C-067 (optional): how the thresholds were set. None = the C-051 held-out rule above.
+    # "labelled_zero_escape": fitted on labelled good + defect calibration photos; then
+    # n_samples / heldout_* describe the GOOD calibration photos (not seen in training).
+    method: str | None = None
+    n_defect: int | None = Field(default=None, ge=0)
 
 
 class SampleFlag(BaseModel):

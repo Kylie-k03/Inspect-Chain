@@ -31,7 +31,7 @@ from ...db.session import SessionLocal, WriteSession
 from ...schemas.common import utc_now_ms
 from ...schemas.detection import DetectionResult, GateResult, Region, SampleFlag, Thresholds
 from ..capture import config as capture_config
-from ..capture.config import ProductCapture
+from ..capture.config import CaptureConfig, ProductCapture
 from ..capture.quality_gate import MSG, run_gate
 from . import severity, store
 from .align import align_to_template
@@ -83,12 +83,16 @@ def _roi_key(pc: ProductCapture) -> str:
 def _settings_for(pc: ProductCapture) -> PatchSettings:
     c = pc.config
     return PatchSettings(backbone=get_settings().VISION_BACKBONE, input_size=c.input_size,
-                         use_clahe=c.use_clahe, card_target=c.card_target, roi=_roi_key(pc))
+                         use_clahe=c.use_clahe, card_target=c.card_target, roi=_roi_key(pc),
+                         gray_card=c.gray_card, item_crop=c.crop_key())
 
 
 def _with_model_prep(pc: ProductCapture, settings: PatchSettings) -> ProductCapture:
+    """The product's capture config with every preprocessing setting taken from the MODEL
+    (input size, CLAHE, card target, gray card on/off, item crop rule)."""
     cfg = pc.config.model_copy(update={"input_size": settings.input_size, "use_clahe": settings.use_clahe,
-                                       "card_target": settings.card_target})
+                                       "card_target": settings.card_target, "gray_card": settings.gray_card,
+                                       **CaptureConfig.crop_update(settings.item_crop)})
     return pc.model_copy(update={"config": cfg})
 
 
@@ -392,6 +396,27 @@ def train(product_id: str, make_current: bool = True) -> Thresholds:
             row.is_current = True
         _record(row, t)
     return t
+
+
+def apply_thresholds(product_id: str, t: Thresholds) -> dict:
+    """Store thresholds computed elsewhere (labelled calibration, C-067) as the model's latest
+    calibration. Refused with NO_MODEL unless the model exists for this product, its files load
+    and its version is exactly t.model_version: thresholds never move to another model."""
+    if t.product_id != product_id:
+        raise DomainError("NO_MODEL", f"thresholds are for product {t.product_id}, not {product_id}")
+    if not Decimal(0) < Decimal(t.threshold_pass) < Decimal(t.threshold_unsure):
+        raise DomainError("BAD_SCORE", "thresholds must satisfy 0 < pass < unsure")
+    with WriteSession.begin() as s:
+        row = s.get(VisionModel, t.model_version)
+        if row is None or row.product_id != product_id:
+            raise DomainError("NO_MODEL", f"no model {t.model_version} for product {product_id}: "
+                                          "the thresholds belong to a model that is not installed",
+                              {"model_version": t.model_version})
+        store.load(row.path)  # raises NO_MODEL when the bank is missing or changed on disk
+        _record(row, t)
+        version = row.model_version
+    return {"model_version": version, "threshold_pass": t.threshold_pass,
+            "threshold_unsure": t.threshold_unsure, "status": t.status, "method": t.method}
 
 
 def activate_model(product_id: str, model_version: str) -> dict:

@@ -1,0 +1,114 @@
+split,file,label,background,pose,pose_note,exposure
+setup_good,WhatsApp Image 2026-12-11 at 10.48.52 PM.jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.53 PM (1).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.53 PM (2).jpeg,good,cloth,upright,,dark
+setup_good,WhatsApp Image 2026-12-11 at 10.48.53 PM (3).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.53 PM (4).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.53 PM (5).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.53 PM.jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (1).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (10).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (11).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (12).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (13).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (14).jpeg,good,cloth,upright,,dark
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (15).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (2).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (3).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (4).jpeg,good,cloth,upright,,dark
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (5).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (6).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (7).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (8).jpeg,good,cloth,upright,,dark
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM (9).jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 10.48.54 PM.jpeg,good,cloth,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 11.40.39 PM (1).jpeg,good,paper,upright,,normal
+setup_good,WhatsApp Image 2026-12-11 at 11.40.55 PM (2).jpeg,good,cloth,side,opening to camera,normal
+setup_good,WhatsApp Image 2026-12-11 at 11.40.55 PM (3).jpeg,good,cloth,side,opening to camera,dark
+setup_good,WhatsApp Image 2026-12-11 at 11.40.55 PM.jpeg,good,cloth,side,profile,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.39 PM (1).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.39 PM.jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (1).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (2).jpeg,good,paper,upright,,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (3).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (4).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM.jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM (1).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM (2).jpeg,good,paper,upright,,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM (3).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM.jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.44 PM (1).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.44 PM (2).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.44 PM.jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM (1).jpeg,good,paper,upright,,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM (2).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM (3).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM.jpeg,good,paper,upright,,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.46 PM (1).jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.46 PM.jpeg,good,paper,upright,,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.53 PM (1).jpeg,good,cloth,side,profile,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.53 PM.jpeg,good,cloth,side,profile,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM (1).jpeg,good,cloth,side,base to camera,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM (2).jpeg,good,cloth,side,base to camera,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM (3).jpeg,good,cloth,side,profile,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM.jpeg,good,cloth,side,profile,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.55 PM (1).jpeg,good,cloth,side,opening to camera,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.55 PM (2).jpeg,good,cloth,side,opening to camera,normal
+calib_good,WhatsApp Image 2026-12-11 at 11.40.55 PM (3).jpeg,good,cloth,side,opening to camera,dark
+calib_good,WhatsApp Image 2026-12-11 at 11.40.55 PM.jpeg,good,cloth,side,profile,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.46 PM (1).jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.46 PM.jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM (1).jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM (2).jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM (3).jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM.jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM (1).jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM (2).jpeg,defect,paper,upright,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM (3).jpeg,defect,paper,upright,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM.jpeg,defect,paper,upright,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM (1).jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM (2).jpeg,defect,paper,upright,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM (3).jpeg,defect,paper,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM.jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM (1).jpeg,defect,cloth,side,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM (2).jpeg,defect,cloth,side,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM (3).jpeg,defect,cloth,upright,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM.jpeg,defect,cloth,side,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM (1).jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM (2).jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM (3).jpeg,defect,cloth,side,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM.jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM (1).jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM (2).jpeg,defect,cloth,upright,,dark
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM (3).jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM.jpeg,defect,cloth,upright,,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.53 PM (1).jpeg,defect,cloth,side,opening to camera,normal
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.53 PM.jpeg,defect,cloth,side,opening to camera,dark
+test_good,WhatsApp Image 2026-12-12 at 12.51.39 AM (1).jpeg,good,cloth,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.39 AM (2).jpeg,good,cloth,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.39 AM (3).jpeg,good,wood,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.39 AM (4).jpeg,good,wood,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (10).jpeg,good,wood,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (11).jpeg,good,wood,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (12).jpeg,good,cloth,side,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (13).jpeg,good,wood,side,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (5).jpeg,good,wood,upright,,dark
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (6).jpeg,good,wood,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (7).jpeg,good,wood,upright,,normal
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (8).jpeg,good,wood,upright,,dark
+test_good,WhatsApp Image 2026-12-12 at 12.51.40 AM (9).jpeg,good,wood,upright,,dark
+test_defect,WhatsApp Image 2026-12-12 at 12.51.38 AM.jpeg,defect,cloth,side,,dark
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM (10).jpeg,defect,wood,side,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM (5).jpeg,defect,wood,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM (6).jpeg,defect,wood,upright,,dark
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM (7).jpeg,defect,wood,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM (8).jpeg,defect,wood,side,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM (9).jpeg,defect,wood,side,,dark
+test_defect,WhatsApp Image 2026-12-12 at 12.51.39 AM.jpeg,defect,cloth,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM (1).jpeg,defect,wood,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM (14).jpeg,defect,wood,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM (15).jpeg,defect,wood,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM (2).jpeg,defect,wood,upright,,normal
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM (3).jpeg,defect,wood,upright,,dark
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM (4).jpeg,defect,wood,upright,,dark
+test_defect,WhatsApp Image 2026-12-12 at 12.51.40 AM.jpeg,defect,wood,upright,,normal

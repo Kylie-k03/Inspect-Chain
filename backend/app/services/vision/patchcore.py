@@ -41,19 +41,28 @@ class PatchSettings:
     use_clahe: bool = False
     card_target: int = 118
     roi: str = ""  # the inspection region (RoiTemplate JSON) the bank was built on
+    gray_card: str = "on"  # "off": photos without a gray card, no normalisation (C-066)
+    item_crop: str = ""  # the automatic item crop rule (CaptureConfig.crop_key()), "" = none
 
     def as_dict(self) -> dict:
-        return {"backbone": self.backbone, "input_size": self.input_size,
-                "coreset_ratio": f"{self.coreset_ratio:.6f}", "seed": self.seed,
-                "use_clahe": self.use_clahe, "card_target": self.card_target, "roi": self.roi,
-                "layers": "layer2+layer3", "pool": "avg3", "smooth_sigma": f"{SMOOTH_SIGMA:.1f}"}
+        d = {"backbone": self.backbone, "input_size": self.input_size,
+             "coreset_ratio": f"{self.coreset_ratio:.6f}", "seed": self.seed,
+             "use_clahe": self.use_clahe, "card_target": self.card_target, "roi": self.roi,
+             "layers": "layer2+layer3", "pool": "avg3", "smooth_sigma": f"{SMOOTH_SIGMA:.1f}"}
+        # added only when not the default, so models built before C-066 keep their version
+        if self.gray_card != "on":
+            d["gray_card"] = self.gray_card
+        if self.item_crop:
+            d["item_crop"] = self.item_crop
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "PatchSettings":
         return cls(backbone=d["backbone"], input_size=int(d["input_size"]),
                    coreset_ratio=float(d["coreset_ratio"]), seed=int(d["seed"]),
                    use_clahe=bool(d.get("use_clahe", False)), card_target=int(d.get("card_target", 118)),
-                   roi=str(d.get("roi", "")))
+                   roi=str(d.get("roi", "")), gray_card=str(d.get("gray_card", "on")),
+                   item_crop=str(d.get("item_crop", "")))
 
 
 @dataclass

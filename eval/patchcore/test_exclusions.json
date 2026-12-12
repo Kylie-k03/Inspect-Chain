@@ -1,0 +1,34 @@
+{
+  "rule": "near-identical when dHash Hamming <= 6 or 32x32 gray correlation >= 0.97 (the Stage 1 rule); the later file name of a pair is excluded",
+  "decided_at": "2026-12-12T07:53:35Z",
+  "scored_before_decision": false,
+  "pairs": [
+    {
+      "split": "test_good",
+      "a": "WhatsApp Image 2026-12-12 at 12.51.40 AM (8).jpeg",
+      "b": "WhatsApp Image 2026-12-12 at 12.51.40 AM (9).jpeg",
+      "why_checked": "items 11/12 (named in Stage 1)",
+      "dhash_hamming": 17,
+      "corr32": 0.7631,
+      "near_identical": false,
+      "excluded": null
+    },
+    {
+      "split": "test_defect",
+      "a": "WhatsApp Image 2026-12-12 at 12.51.40 AM (3).jpeg",
+      "b": "WhatsApp Image 2026-12-12 at 12.51.40 AM (4).jpeg",
+      "why_checked": "12.51.40 AM (3)/(4) (named in Stage 1)",
+      "dhash_hamming": 13,
+      "corr32": 0.9771,
+      "near_identical": true,
+      "excluded": "WhatsApp Image 2026-12-12 at 12.51.40 AM (4).jpeg"
+    }
+  ],
+  "excluded": [
+    {
+      "split": "test_defect",
+      "file": "WhatsApp Image 2026-12-12 at 12.51.40 AM (4).jpeg",
+      "kept": "WhatsApp Image 2026-12-12 at 12.51.40 AM (3).jpeg"
+    }
+  ]
+}

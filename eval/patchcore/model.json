@@ -1,0 +1,233 @@
+{
+  "model_version": "pm-456bc3f7416e",
+  "product_id": "CUP-01",
+  "trained_at": "2026-12-12T07:54:29Z",
+  "train_seconds_incl_heldout": 8.3,
+  "settings": {
+    "backbone": "resnet18",
+    "input_size": 224,
+    "coreset_ratio": "0.100000",
+    "seed": 0,
+    "use_clahe": false,
+    "card_target": 118,
+    "roi": "{\"x\":0,\"y\":0,\"w\":960,\"h\":1280,\"ref_width\":960,\"ref_height\":1280}",
+    "layers": "layer2+layer3",
+    "pool": "avg3",
+    "smooth_sigma": "4.0",
+    "gray_card": "off",
+    "item_crop": "{\"dark_max_v\": 60, \"dark_rel\": \"0.450000\", \"method\": \"dark_item/1\", \"min_area_frac\": \"0.020000\", \"pad\": \"0.100000\"}"
+  },
+  "capture": {
+    "gray_card": "off",
+    "item_crop": true,
+    "align": false,
+    "min_shadow_ratio": 0.0,
+    "min_sharpness": 1.0,
+    "input_size": 224
+  },
+  "roi": {
+    "x": 0,
+    "y": 0,
+    "w": 960,
+    "h": 1280,
+    "ref_width": 960,
+    "ref_height": 1280
+  },
+  "training_images": [
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.52 PM.jpeg",
+      "sample_id": "S-3782e841f7ae",
+      "sha256": "e78fa984acd3585e0c2cfb4eb71fba36515ca7782865129af962225299cd3fb6"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.53 PM (1).jpeg",
+      "sample_id": "S-038ffc08a39e",
+      "sha256": "d41bfeacb64408ae260af97938e220e460faa8c14094c189a21ab86d7c1ca086"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.53 PM (2).jpeg",
+      "sample_id": "S-42975756a106",
+      "sha256": "8dafad4a9103d3950fb8135f5531bbffc98c9ad84f31c6fd9a72412c99575003"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.53 PM (3).jpeg",
+      "sample_id": "S-16c2f8652b5a",
+      "sha256": "cdb8ca8af14af0dc92508264cd5dbd0cd200917e2a30a05f5b5e1eb5070495a3"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.53 PM (4).jpeg",
+      "sample_id": "S-c2669afed84d",
+      "sha256": "992cde2bec4ca6e4d40e3df46badc6509981725652eb19450242c18bf098f5a6"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.53 PM (5).jpeg",
+      "sample_id": "S-ace8c2796601",
+      "sha256": "2838c442af7efe130dbe8edbe0be7c6cd5a869ebb3ca6e9f2cd7cd080bcac0ee"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.53 PM.jpeg",
+      "sample_id": "S-cfd9d07f3b29",
+      "sha256": "486123dd99c434df1015be9373b9578d197eca4716c9c0dfdb5b0c01d57ba56c"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (1).jpeg",
+      "sample_id": "S-5ea047f72e59",
+      "sha256": "957d20196837baa24aed16d1220a03dc3823187d5e48455f2d0fd6243fc6624e"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (10).jpeg",
+      "sample_id": "S-81ffb4b0521c",
+      "sha256": "6e1ba335dc85d442816144d313367eb2d798bfd9072d06505fa40307e6ca54f3"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (11).jpeg",
+      "sample_id": "S-449b2c741c97",
+      "sha256": "67882134312022d2dad229c333552e9abf33bec06b61028a3e0fcf83f4eb247f"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (12).jpeg",
+      "sample_id": "S-032f217d0e45",
+      "sha256": "13e51fde8d9bf6421dcbfc794ccf0b3b2e034ff3cc0ea77e630ca7a7bb8dddc6"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (13).jpeg",
+      "sample_id": "S-d1a797d0509e",
+      "sha256": "bee50635417332a61d59a8146fadc054b2fa5ad6a67807c9ac4133499c5f4ee1"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (14).jpeg",
+      "sample_id": "S-bcdc1580fd9e",
+      "sha256": "9ce2e2ca1a9853677393443b3ae57885474f5e04c373bc489a2e52f17251cb9a"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (15).jpeg",
+      "sample_id": "S-08799de8a15c",
+      "sha256": "571ec51de16a59179e757801fd530be48ac50847bea8d46cf30c85fb1c5f5be5"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (2).jpeg",
+      "sample_id": "S-bc080648622c",
+      "sha256": "1f8912354b8a401ea52068345acd2069299b60e4160c8df7c425dccac77d56aa"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (3).jpeg",
+      "sample_id": "S-f621fa8ff5d9",
+      "sha256": "f8572c818d453a317e5244de8bb2be4250981ca5fdddeddd621029d850ad3cd1"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (4).jpeg",
+      "sample_id": "S-ab12e62e3f92",
+      "sha256": "ea82328e91ce649a901c64ea36e49979e0a9425ce2e460680db0fed0dca4669d"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (5).jpeg",
+      "sample_id": "S-1088891ca856",
+      "sha256": "809e07423728e1c6a80d6da36d5a43ae2dce5dd29b9dd9c2e448c6d453cd7a26"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (6).jpeg",
+      "sample_id": "S-0a28de248a9d",
+      "sha256": "fe190d8294732ce5a6b83fac3cbbfb5224b4955b096d4dc365be5bde1f3c9b44"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (7).jpeg",
+      "sample_id": "S-9d065ed7556b",
+      "sha256": "455f0c7fd149f7dd162f7c2a3bd718eacfe0acd0add63ab40e9273f482a534a6"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (8).jpeg",
+      "sample_id": "S-5705fe413985",
+      "sha256": "7bbd4ab5307e12ea2181af8499fb3c95ccddef46cb3bac5db434519d44a03c0a"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM (9).jpeg",
+      "sample_id": "S-dcc0c7a92799",
+      "sha256": "c3770643598a32ebc97cb2a7ded4a4b33d492cdb22098a7e73e964358ec9e405"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 10.48.54 PM.jpeg",
+      "sample_id": "S-ae0afcdeb0fa",
+      "sha256": "fd496b0f38de02068cfbb676239a11f8a823b2a62df93658dead9a74a96f99ef"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 11.40.39 PM (1).jpeg",
+      "sample_id": "S-f36ced8eddbb",
+      "sha256": "fbbfd677d12973d4901979ad659f8229fff26331c90f9ca2cdc4c474d3d78d4c"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 11.40.55 PM (2).jpeg",
+      "sample_id": "S-ae34ab72d502",
+      "sha256": "0d452e14818447f9abc58f491c65333027bb2c0ede60fba24d26a88be1c6273e"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 11.40.55 PM (3).jpeg",
+      "sample_id": "S-48dd7e3f6e34",
+      "sha256": "9243bff79346f00d3cdd4be94d1e9b24e357fae0773fb744507d7eef7fa319e5"
+    },
+    {
+      "file": "WhatsApp Image 2026-12-11 at 11.40.55 PM.jpeg",
+      "sample_id": "S-d5eca52e8039",
+      "sha256": "2a67a88082de34e4f9e390a5ddc910b7410e910dfcecbeeab497b875af91820e"
+    }
+  ],
+  "refused_by_gate": [],
+  "memory_bank": {
+    "rows": 2117,
+    "dims": 384,
+    "grid": [
+      28,
+      28
+    ],
+    "patches_before_coreset": 21168
+  },
+  "files": {
+    "bank.npz": 3260938,
+    "meta.json": 3211,
+    "samples.npz": 33869842,
+    "template.png": 321346
+  },
+  "model_dir": "memory_bank/CUP-01/pm-456bc3f7416e (under data/patchcore_cups/, gitignored)",
+  "c051_thresholds": {
+    "product_id": "CUP-01",
+    "model_version": "pm-456bc3f7416e",
+    "threshold_pass": "4.289604",
+    "threshold_unsure": "5.500451",
+    "status": "provisional",
+    "n_samples": 27,
+    "heldout_max": "4.168519",
+    "heldout_median": "2.072907",
+    "margin": "0.121085",
+    "band": "1.210847",
+    "computed_at": "2026-12-12T07:54:29.544Z",
+    "warning": null
+  },
+  "heldout_scores": [
+    1.746824,
+    1.809087,
+    1.869639,
+    1.808182,
+    2.084993,
+    1.876801,
+    1.86813,
+    2.072907,
+    2.713917,
+    2.025023,
+    2.153165,
+    2.107641,
+    2.152167,
+    2.064355,
+    1.919966,
+    1.921646,
+    1.93354,
+    2.118823,
+    2.0835,
+    2.215211,
+    2.007975,
+    1.991546,
+    2.120764,
+    2.543957,
+    2.869441,
+    2.353002,
+    4.168519
+  ]
+}

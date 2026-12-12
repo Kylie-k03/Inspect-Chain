@@ -1,0 +1,256 @@
+{
+  "model_version": "pm-456bc3f7416e",
+  "calibrated_at": "2026-12-12T07:55:28Z",
+  "excluded_calib_good": {
+    "WhatsApp Image 2026-12-11 at 11.40.39 PM (1).jpeg": "WhatsApp Image 2026-12-11 at 11.40.39 PM (1).jpeg",
+    "WhatsApp Image 2026-12-11 at 11.40.55 PM (2).jpeg": "WhatsApp Image 2026-12-11 at 11.40.55 PM (2).jpeg",
+    "WhatsApp Image 2026-12-11 at 11.40.55 PM (3).jpeg": "WhatsApp Image 2026-12-11 at 11.40.55 PM (3).jpeg",
+    "WhatsApp Image 2026-12-11 at 11.40.55 PM.jpeg": "WhatsApp Image 2026-12-11 at 11.40.55 PM.jpeg"
+  },
+  "not_inspected": [],
+  "good": {
+    "n": 26,
+    "min": 1.8401,
+    "p25": 2.1862,
+    "median": 2.489,
+    "p75": 2.8684,
+    "max": 3.3985
+  },
+  "defect": {
+    "n": 28,
+    "min": 3.1034,
+    "p25": 3.3727,
+    "median": 3.4933,
+    "p75": 3.6365,
+    "max": 3.8967
+  },
+  "auroc_all": 0.9642857142857143,
+  "by_condition": {
+    "good / background=cloth": {
+      "n": 7,
+      "min": 2.7985,
+      "p25": 2.9792,
+      "median": 3.1904,
+      "p75": 3.3385,
+      "max": 3.3985
+    },
+    "good / background=paper": {
+      "n": 19,
+      "min": 1.8401,
+      "p25": 2.1445,
+      "median": 2.3296,
+      "p75": 2.5816,
+      "max": 3.1336
+    },
+    "defect / background=cloth": {
+      "n": 16,
+      "min": 3.1802,
+      "p25": 3.3984,
+      "median": 3.5137,
+      "p75": 3.6237,
+      "max": 3.8426
+    },
+    "defect / background=paper": {
+      "n": 12,
+      "min": 3.1034,
+      "p25": 3.2575,
+      "median": 3.4933,
+      "p75": 3.7147,
+      "max": 3.8967
+    },
+    "good / pose=side": {
+      "n": 7,
+      "min": 2.7985,
+      "p25": 2.9792,
+      "median": 3.1904,
+      "p75": 3.3385,
+      "max": 3.3985
+    },
+    "good / pose=upright": {
+      "n": 19,
+      "min": 1.8401,
+      "p25": 2.1445,
+      "median": 2.3296,
+      "p75": 2.5816,
+      "max": 3.1336
+    },
+    "defect / pose=side": {
+      "n": 6,
+      "min": 3.1802,
+      "p25": 3.4009,
+      "median": 3.5137,
+      "p75": 3.5474,
+      "max": 3.6347
+    },
+    "defect / pose=upright": {
+      "n": 22,
+      "min": 3.1034,
+      "p25": 3.3746,
+      "median": 3.4933,
+      "p75": 3.6435,
+      "max": 3.8967
+    },
+    "good / exposure=dark": {
+      "n": 7,
+      "min": 2.1264,
+      "p25": 2.2753,
+      "median": 2.4336,
+      "p75": 2.8248,
+      "max": 3.1074
+    },
+    "good / exposure=normal": {
+      "n": 19,
+      "min": 1.8401,
+      "p25": 2.1984,
+      "median": 2.5372,
+      "p75": 3.0039,
+      "max": 3.3985
+    },
+    "defect / exposure=dark": {
+      "n": 8,
+      "min": 3.1034,
+      "p25": 3.1721,
+      "median": 3.2777,
+      "p75": 3.3735,
+      "max": 3.4132
+    },
+    "defect / exposure=normal": {
+      "n": 20,
+      "min": 3.2099,
+      "p25": 3.4899,
+      "median": 3.6015,
+      "p75": 3.6538,
+      "max": 3.8967
+    }
+  },
+  "auroc_within_condition": {
+    "background=cloth": {
+      "auroc": 0.9196428571428571,
+      "n_good": 7,
+      "n_defect": 16
+    },
+    "background=paper": {
+      "auroc": 0.9956140350877193,
+      "n_good": 19,
+      "n_defect": 12
+    },
+    "pose=side": {
+      "auroc": 0.8809523809523809,
+      "n_good": 7,
+      "n_defect": 6
+    },
+    "pose=upright": {
+      "auroc": 0.9976076555023924,
+      "n_good": 19,
+      "n_defect": 22
+    }
+  },
+  "methods": {
+    "A_c051_good_only_setup": {
+      "how": "existing rule (C-051): setup held-out max + margin; UNSURE band above it. Uses no calibration image, so these counts are not fitted.",
+      "threshold_pass": 4.289604,
+      "threshold_unsure": 5.500451,
+      "escapes": 28,
+      "defect_unsure": 0,
+      "defect_fail": 0,
+      "false_rejects": 0,
+      "good_unsure": 0,
+      "good_pass": 26,
+      "unsure_total": 0,
+      "n_good": 26,
+      "n_defect": 28,
+      "loo": null
+    },
+    "B_zero_escape_fit": {
+      "how": "OPTIMISTIC: PASS just below the lowest calibration defect, UNSURE up to the highest calibration good. Fitted on the same defect images it is counted on.",
+      "threshold_pass": 2.988784,
+      "threshold_unsure": 3.402667,
+      "escapes": 0,
+      "defect_unsure": 9,
+      "defect_fail": 19,
+      "false_rejects": 0,
+      "good_unsure": 6,
+      "good_pass": 20,
+      "unsure_total": 15,
+      "n_good": 26,
+      "n_defect": 28,
+      "loo": {
+        "escapes": 1,
+        "false_rejects": 1,
+        "defect_unsure": 8,
+        "good_unsure": 5,
+        "n_good": 26,
+        "n_defect": 28,
+        "escape_rate": {
+          "k": 1,
+          "n": 28,
+          "rate": 0.03571428571428571,
+          "ci95": [
+            0.00633235649754188,
+            0.17712576118498663
+          ]
+        },
+        "false_reject_rate": {
+          "k": 1,
+          "n": 26,
+          "rate": 0.038461538461538464,
+          "ci95": [
+            0.0068218089769898765,
+            0.18893176991958405
+          ]
+        }
+      }
+    },
+    "C_good_p95": {
+      "how": "PASS at the 95th percentile (nearest rank) of calibration good scores, UNSURE up to the highest good. Fitted on good images only, so the escape count is not fitted.",
+      "threshold_pass": 3.363322,
+      "threshold_unsure": 3.402667,
+      "escapes": 6,
+      "defect_unsure": 3,
+      "defect_fail": 19,
+      "false_rejects": 0,
+      "good_unsure": 1,
+      "good_pass": 25,
+      "unsure_total": 4,
+      "n_good": 26,
+      "n_defect": 28,
+      "loo": {
+        "escapes": 6,
+        "false_rejects": 1,
+        "defect_unsure": 3,
+        "good_unsure": 1,
+        "n_good": 26,
+        "n_defect": 28,
+        "escape_rate": {
+          "k": 6,
+          "n": 28,
+          "rate": 0.21428571428571427,
+          "ci95": [
+            0.10212321701189422,
+            0.3953894707927388
+          ]
+        },
+        "false_reject_rate": {
+          "k": 1,
+          "n": 26,
+          "rate": 0.038461538461538464,
+          "ci95": [
+            0.0068218089769898765,
+            0.18893176991958405
+          ]
+        }
+      }
+    }
+  },
+  "mean_ms": 92.6,
+  "peaks": {
+    "defect": {
+      "peak_at_crop_edge": 2,
+      "of": 28
+    },
+    "good": {
+      "peak_at_crop_edge": 12,
+      "of": 26
+    }
+  }
+}

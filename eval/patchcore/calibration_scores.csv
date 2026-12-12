@@ -1,0 +1,55 @@
+split,file,label,background,pose,exposure,ms,inspected,reason,gate_failed,score,glare_pct,heatmap,model_version
+calib_good,WhatsApp Image 2026-12-11 at 11.40.39 PM.jpeg,good,paper,upright,normal,1429.2,True,,,1.840069,0.434471,heatmaps/CUP-01/pm-456bc3f7416e-3ecd1f0f313fb48cb233d6eb.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (1).jpeg,good,paper,upright,normal,78.9,True,,,3.133594,0.408562,heatmaps/CUP-01/pm-456bc3f7416e-9485cf5821b393cef00bde21.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (2).jpeg,good,paper,upright,dark,66.2,True,,,2.126394,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-5c0164b326156e5ffdbb54b5.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (3).jpeg,good,paper,upright,normal,62.9,True,,,2.625998,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-eb82520d1637dd6d93c32c98.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM (4).jpeg,good,paper,upright,normal,74.5,True,,,2.003782,1.855469,heatmaps/CUP-01/pm-456bc3f7416e-54337f61ced3ba2bf1c79f67.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.40 PM.jpeg,good,paper,upright,normal,70.8,True,,,2.041786,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-ea6ce0610c8acf16cb6e3e17.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM (1).jpeg,good,paper,upright,normal,63.4,True,,,2.626585,0.807159,heatmaps/CUP-01/pm-456bc3f7416e-7c41ed7f33fe1d72f0f626f6.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM (2).jpeg,good,paper,upright,dark,52.1,True,,,2.162680,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-777aae5ac0cd5768e07e39c7.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM (3).jpeg,good,paper,upright,normal,63.0,True,,,2.701370,2.838010,heatmaps/CUP-01/pm-456bc3f7416e-9db70234b69c69ca3c447388.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.43 PM.jpeg,good,paper,upright,normal,68.6,True,,,2.874159,0.442443,heatmaps/CUP-01/pm-456bc3f7416e-59f3a34d1cb48a3516bde3dc.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.44 PM (1).jpeg,good,paper,upright,normal,72.7,True,,,1.886804,1.751834,heatmaps/CUP-01/pm-456bc3f7416e-d292b34d39348045736e35b6.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.44 PM (2).jpeg,good,paper,upright,normal,71.9,True,,,2.440902,0.892857,heatmaps/CUP-01/pm-456bc3f7416e-d6a65d89f084cc278c64ce7d.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.44 PM.jpeg,good,paper,upright,normal,67.8,True,,,2.222824,0.388632,heatmaps/CUP-01/pm-456bc3f7416e-b098ed600d46010beb36148e.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM (1).jpeg,good,paper,upright,dark,60.7,True,,,2.433623,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-537af05f857d9fa2080369d0.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM (2).jpeg,good,paper,upright,normal,79.9,True,,,2.286868,0.928731,heatmaps/CUP-01/pm-456bc3f7416e-9eed61fd4a130ee5209efee6.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM (3).jpeg,good,paper,upright,normal,72.9,True,,,2.174049,0.856983,heatmaps/CUP-01/pm-456bc3f7416e-d1db36780e25757c52fb6ebc.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.45 PM.jpeg,good,paper,upright,dark,72.6,True,,,2.387997,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-380ec981969d53aa340067f9.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.46 PM (1).jpeg,good,paper,upright,normal,78.1,True,,,2.329649,0.976562,heatmaps/CUP-01/pm-456bc3f7416e-eaa75eefd6d6d40e5abfa57c.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.46 PM.jpeg,good,paper,upright,normal,74.5,True,,,2.537160,2.857940,heatmaps/CUP-01/pm-456bc3f7416e-6096362314fb36a9564e02e9.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.53 PM (1).jpeg,good,cloth,side,normal,63.7,True,,,3.363322,4.876834,heatmaps/CUP-01/pm-456bc3f7416e-078410d7cc1bcef5ff7e4cc7.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.53 PM.jpeg,good,cloth,side,normal,63.0,True,,,3.398524,3.762755,heatmaps/CUP-01/pm-456bc3f7416e-176c6f5d8402f2b0172466bf.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM (1).jpeg,good,cloth,side,normal,90.0,True,,,3.190358,1.644212,heatmaps/CUP-01/pm-456bc3f7416e-bfdd47155d5e637c3d5dcd09.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM (2).jpeg,good,cloth,side,dark,56.0,True,,,2.798539,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-d4e763a3e4f6e53916888674.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM (3).jpeg,good,cloth,side,dark,52.3,True,,,2.850997,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-df07f7cf5550e35fdf8c3428.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.54 PM.jpeg,good,cloth,side,dark,55.5,True,,,3.107378,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-9105f4aa62d3151cf19a9eca.png,pm-456bc3f7416e
+calib_good,WhatsApp Image 2026-12-11 at 11.40.55 PM (1).jpeg,good,cloth,side,normal,86.3,True,,,3.313707,0.761320,heatmaps/CUP-01/pm-456bc3f7416e-172d649175a03191315ce848.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.46 PM (1).jpeg,defect,paper,upright,normal,81.7,True,,,3.683598,0.703524,heatmaps/CUP-01/pm-456bc3f7416e-ce5d847d51da3c9389b4a0b2.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.46 PM.jpeg,defect,paper,upright,normal,77.7,True,,,3.896728,0.856983,heatmaps/CUP-01/pm-456bc3f7416e-fac8f41e957cc0086e73336e.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM (1).jpeg,defect,paper,upright,normal,81.7,True,,,3.807953,0.767299,heatmaps/CUP-01/pm-456bc3f7416e-02ea15f0ed9af493f14a3d56.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM (2).jpeg,defect,paper,upright,normal,67.2,True,,,3.585450,0.560029,heatmaps/CUP-01/pm-456bc3f7416e-ef0dbd3b76eb4c26307a24e5.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM (3).jpeg,defect,paper,upright,normal,63.1,True,,,3.209885,1.271524,heatmaps/CUP-01/pm-456bc3f7416e-99c34668e58dd696d81112cb.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.47 PM.jpeg,defect,paper,upright,normal,63.1,True,,,3.826557,0.623804,heatmaps/CUP-01/pm-456bc3f7416e-52fa2c22c3dfea49569baf98.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM (1).jpeg,defect,paper,upright,normal,57.1,True,,,3.496350,0.835061,heatmaps/CUP-01/pm-456bc3f7416e-75b4ec084326845b5590a9b4.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM (2).jpeg,defect,paper,upright,dark,46.8,True,,,3.379141,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-7e2573720e83437a82baa22b.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM (3).jpeg,defect,paper,upright,dark,66.4,True,,,3.103410,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-8c6e6e5e80d2390531bcbd20.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.48 PM.jpeg,defect,paper,upright,dark,61.6,True,,,3.147730,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-765bbb0ac9b2a95369a73f47.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM (1).jpeg,defect,cloth,upright,normal,62.6,True,,,3.373051,2.515147,heatmaps/CUP-01/pm-456bc3f7416e-79b491b180609c557ffad45e.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM (2).jpeg,defect,paper,upright,dark,55.5,True,,,3.273376,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-9ffa43887afbe7055f7abac7.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM (3).jpeg,defect,paper,upright,normal,81.8,True,,,3.490244,1.359216,heatmaps/CUP-01/pm-456bc3f7416e-91d5b291ece789a3b5362547.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.49 PM.jpeg,defect,cloth,upright,normal,70.1,True,,,3.643916,2.453364,heatmaps/CUP-01/pm-456bc3f7416e-330d36ef309127d3ce46c35e.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM (1).jpeg,defect,cloth,side,normal,59.0,True,,,3.550402,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-f68b5c59df8c3235871f3055.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM (2).jpeg,defect,cloth,side,normal,66.9,True,,,3.538350,4.609774,heatmaps/CUP-01/pm-456bc3f7416e-893c804971241ea39877e835.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM (3).jpeg,defect,cloth,upright,dark,57.7,True,,,3.413237,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-a41646e3eb3c6ec8bca79f25.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.50 PM.jpeg,defect,cloth,side,normal,66.1,True,,,3.634652,3.354193,heatmaps/CUP-01/pm-456bc3f7416e-7ba52a4686f26fa033181b71.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM (1).jpeg,defect,cloth,upright,normal,58.5,True,,,3.406809,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-0b85b73e368ca63813a79050.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM (2).jpeg,defect,cloth,upright,normal,73.3,True,,,3.642069,1.957111,heatmaps/CUP-01/pm-456bc3f7416e-edbfa9ff5c3b85fbe297cfcf.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM (3).jpeg,defect,cloth,side,dark,60.1,True,,,3.371565,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-eae433c55ced9cf09aeab5ab.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.51 PM.jpeg,defect,cloth,upright,normal,65.0,True,,,3.620007,1.050303,heatmaps/CUP-01/pm-456bc3f7416e-3bed0dd09f927a50c3003ada.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM (1).jpeg,defect,cloth,upright,normal,88.2,True,,,3.474698,0.607860,heatmaps/CUP-01/pm-456bc3f7416e-3348d552bb947ef0cd00928f.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM (2).jpeg,defect,cloth,upright,dark,54.2,True,,,3.281969,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-3894b4b8cd56c6e30b1f865e.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM (3).jpeg,defect,cloth,upright,normal,67.3,True,,,3.617485,1.721939,heatmaps/CUP-01/pm-456bc3f7416e-2a0506ef4a6f977ad10d8668.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.52 PM.jpeg,defect,cloth,upright,normal,67.9,True,,,3.842596,2.052774,heatmaps/CUP-01/pm-456bc3f7416e-c2943d5050e5cec5384b65b6.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.53 PM (1).jpeg,defect,cloth,side,normal,70.8,True,,,3.488995,2.066725,heatmaps/CUP-01/pm-456bc3f7416e-ecd2f23584d2742430083b0f.png,pm-456bc3f7416e
+calib_defect,WhatsApp Image 2026-12-11 at 11.40.53 PM.jpeg,defect,cloth,side,dark,62.4,True,,,3.180232,0.000000,heatmaps/CUP-01/pm-456bc3f7416e-d6da61c0e5510acb816e112e.png,pm-456bc3f7416e
