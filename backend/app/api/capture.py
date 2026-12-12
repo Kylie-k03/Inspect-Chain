@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from ..config import get_settings
 from ..core.rbac import get_or_404
 from ..db.models_core import Batch, Product
 from ..deps import AnyP, DbSession, StaffP
@@ -25,7 +26,8 @@ def _settings(product_id: str) -> dict:
     pc = capture_config.load(product_id)
     return {"product_id": product_id, "config": pc.config.model_dump(mode="json"),
             "roi": pc.roi.model_dump(mode="json") if pc.roi else None,
-            "glare_baseline_pct": f"{pc.glare_baseline_pct:.6f}"}
+            "glare_baseline_pct": f"{pc.glare_baseline_pct:.6f}",
+            "allow_file_scans": get_settings().ALLOW_FILE_SCANS}
 
 
 @router.get("/products/{product_id}/capture-settings")

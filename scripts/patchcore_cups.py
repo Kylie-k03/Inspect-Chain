@@ -5,7 +5,9 @@
     python scripts/patchcore_cups.py train        # build the model from dataset/setup_good ONLY
     python scripts/patchcore_cups.py calibrate    # score calib_good + calib_defect, compare threshold methods
     python scripts/patchcore_cups.py freeze --method B   # fix the thresholds (refuses to run twice)
-    python scripts/patchcore_cups.py test         # Stage 3: score the test folders ONCE
+    python scripts/patchcore_cups.py test         # score the test folders ONCE (logged)
+    python scripts/patchcore_cups.py install      # put the product + frozen model into the app (unit U-01)
+    python scripts/patchcore_cups.py dryrun       # score dataset/demo_dryrun (not part of the test)
 
 Uses the app's own vision service (quality gate, item crop, PatchCore, store) in its own data
 folder, data/patchcore_cups/ (gitignored; rebuild with `train`). Every folder keeps one role:
@@ -671,6 +673,126 @@ def cmd_test(args: argparse.Namespace) -> None:
                                          "by_condition", "median_ms")}, indent=1))
 
 
+# ---- install into the app ------------------------------------------------------------------------
+
+PRODUCT_NAME = "Paper cup (black ripple wall)"
+RULE_SOURCE = ("Inspect Chain demo rule (unit, not a buyer specification): a deformed cup (heavy crush) "
+               "is rejected. Detector thresholds are provisional, development only, fitted on the "
+               "calibration defects (eval/patchcore/thresholds.json).")
+
+
+def install_product(c, headers: dict, log=print) -> str:
+    """Install the paper-cup product in the signed-in owner's unit through the app's own API:
+    product, inspection region (whole frame, locked), capture settings, the setup_good photos as
+    good samples, the model (must rebuild to the FROZEN model_version, else nothing is activated),
+    the frozen thresholds, and an active rule set "deformed -> reject". Idempotent. Returns the
+    product_id. `c` is a FastAPI TestClient (or anything with .get/.post/.put like it)."""
+    from backend.app.core.errors import DomainError
+    from backend.app.services.vision import impl
+
+    t, _ = load_frozen()
+
+    def ok(r, what):
+        if r.status_code >= 300:
+            raise SystemExit(f"{what}: HTTP {r.status_code} {r.text[:300]}")
+        return r.json()
+
+    prods = [p for p in ok(c.get("/products", headers=headers), "list products") if p["name"] == PRODUCT_NAME]
+    if prods:
+        pid = prods[0]["product_id"]
+        log(f"product {pid} exists")
+    else:
+        pid = ok(c.post("/products", json={"name": PRODUCT_NAME}, headers=headers), "create product")["product_id"]
+        log(f"created product {pid}")
+    prod = ok(c.get(f"/products/{pid}", headers=headers), "read product")
+    if not prod.get("roi_locked"):
+        ok(c.put(f"/products/{pid}/roi", json=ROI, headers=headers), "set ROI")
+        ok(c.post(f"/products/{pid}/roi/lock", headers=headers), "lock ROI")
+        log("inspection region set to the whole 960x1280 frame and locked")
+    ok(c.put(f"/products/{pid}/capture-config", json={"capture_config": CAPTURE}, headers=headers), "capture settings")
+    have = ok(c.get(f"/products/{pid}/samples", headers=headers), "list samples")
+    if not have:
+        for f in _files("setup_good"):
+            ok(c.post(f"/products/{pid}/samples", files={"image": (f.name, f.read_bytes(), "image/jpeg")},
+                      headers=headers), f"sample {f.name}")
+        log(f"added {len(_files('setup_good'))} good samples from dataset/setup_good")
+    try:
+        cur = impl.current_model(pid)
+    except DomainError:
+        cur = None
+    if cur and (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) == \
+            (t.model_version, t.threshold_pass, t.threshold_unsure):
+        log(f"model {t.model_version} with the frozen thresholds is already current")
+    else:
+        built = impl.train(pid, make_current=False)  # a candidate: not used by any batch yet
+        if built.model_version != t.model_version:
+            raise SystemExit(f"NO_MODEL: rebuilt model {built.model_version} is not the frozen "
+                             f"{t.model_version}; nothing was activated")
+        impl.apply_thresholds(pid, t.model_copy(update={"product_id": pid}))
+        impl.activate_model(pid, t.model_version)
+        log(f"model {t.model_version} rebuilt (same version), frozen thresholds applied, made current")
+    sets = ok(c.get(f"/products/{pid}/rule-sets", headers=headers), "list rule sets")
+    if not any(r["status"] == "active" for r in sets):
+        rs = ok(c.post(f"/products/{pid}/rule-sets", headers=headers, json={
+            "provenance": "unit", "source_text": RULE_SOURCE,
+            "rules": [{"defect_type": "deformed", "action": "reject", "source": "owner_confirmed"}]}), "rule set")
+        ok(c.post(f"/rule-sets/{rs['rule_set_id']}/rules/deformed/confirm", headers=headers), "confirm rule")
+        ok(c.post(f"/rule-sets/{rs['rule_set_id']}/activate", headers=headers), "activate rule set")
+        log(f"rule set {rs['rule_set_id']} (deformed -> reject) confirmed and active")
+    return pid
+
+
+def cmd_install(args: argparse.Namespace) -> None:
+    """Into the app's own database (DATA_DIR from .env), for unit --unit."""
+    for flag in ("USE_STUBS_VISION", "USE_STUBS_RULES", "USE_STUBS_TRUST"):
+        os.environ[flag] = "false"
+    from fastapi.testclient import TestClient
+
+    from backend.app.config import get_settings
+    from backend.app.main import app
+
+    print(f"app database: {get_settings().DATABASE_URL}")
+    with TestClient(app) as c:
+        r = c.post("/auth/login", json={"unit_id": args.unit, "name": args.owner, "secret": args.password})
+        if r.status_code != 200 or "access_token" not in r.json():
+            raise SystemExit(f"owner login for {args.unit} failed ({r.status_code}): run `python scripts/seed_demo.py` first")
+        pid = install_product(c, {"Authorization": f"Bearer {r.json()['access_token']}"})
+    print(f"done: product {pid} in unit {args.unit}. Open a batch for it in the owner console.")
+
+
+# ---- demo dry run (not part of the test) ---------------------------------------------------------
+
+def cmd_dryrun(_: argparse.Namespace) -> None:
+    _env()
+    from backend.app.services.vision import impl
+
+    t, frozen = load_frozen()
+    cur = impl.current_model(PRODUCT)
+    if (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) != (t.model_version, t.threshold_pass, t.threshold_unsure):
+        raise SystemExit("the data folder's model/thresholds differ from the frozen file")
+    out = OUT / "demo_dryrun"
+    out.mkdir(parents=True, exist_ok=True)
+    rows = _score_split("demo_dryrun", set(), {})
+    for r in rows:
+        r["label"] = "demo"
+        r["band"] = _bands(float(r["score"]), float(t.threshold_pass), float(t.threshold_unsure)) if r["inspected"] else "not_inspected"
+    with (out / "results.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    ins = [r for r in rows if r["inspected"]]
+    if ins:
+        _heat_sheet(ins, "demo_dryrun/heatmaps.jpg")
+    L = ["# Demo dry run (not part of the test, used for nothing else)", "",
+         f"Frozen model `{t.model_version}`, PASS <= {t.threshold_pass}, UNSURE <= {t.threshold_unsure} "
+         f"({frozen['label']}). Photos: `dataset/demo_dryrun/`. Heatmaps: `heatmaps.jpg` (same order as below, "
+         "sorted by score).", "", "| File | Verdict | Score | Gate |", "|---|---|---|---|"]
+    for r in sorted(rows, key=lambda r: float(r["score"] or 0)):
+        L.append(f"| {r['file']} | {r['band'].upper()} | {r['score'][:8] if r['score'] else '-'} | {r['gate_failed'] or 'ok'} |")
+    (out / "README.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    print("\n".join(L))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -686,6 +808,12 @@ def main() -> int:
     t2 = sub.add_parser("test")
     t2.add_argument("--again", action="store_true", help="score the test split again (the report must use run 1)")
     t2.set_defaults(fn=cmd_test)
+    i = sub.add_parser("install", help="install the cup product + frozen model in the app database")
+    i.add_argument("--unit", default="U-01")
+    i.add_argument("--owner", default="owner")
+    i.add_argument("--password", default="demo-owner-pass")
+    i.set_defaults(fn=cmd_install)
+    sub.add_parser("dryrun", help="score dataset/demo_dryrun with the frozen model").set_defaults(fn=cmd_dryrun)
     args = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     args.fn(args)

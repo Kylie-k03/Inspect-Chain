@@ -34,6 +34,7 @@ export interface CaptureSettings {
   config: CaptureConfig;
   roi: RoiBox | null;
   glare_baseline_pct: string;
+  allow_file_scans?: boolean; // C-068: the server accepts photo files (same gate, crop, model)
 }
 
 /** RGBA pixels, like ImageData. */

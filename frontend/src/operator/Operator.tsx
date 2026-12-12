@@ -239,6 +239,29 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
     }
   }, [onRecorded, say]);
 
+  // C-068: a photo FILE goes to the same POST /scans (same gate, crop, model, thresholds);
+  // the server marks its record "source=file". Shown only when the server allows it.
+  const upload = useCallback(async (file: File | undefined) => {
+    if (!file || state.current.queue > 0 || state.current.phase === "sending") return;
+    let width = 1, height = 1;
+    try {
+      const bmp = await createImageBitmap(file);
+      width = bmp.width;
+      height = bmp.height;
+      bmp.close();
+    } catch { /* the server's gate decides whether the file is readable */ }
+    const form = new FormData();
+    form.append("frames", file, file.name || "upload.jpg");
+    form.append("batch_id", batch.batch_id);
+    form.append("client_checks", JSON.stringify({}));
+    form.append("camera", JSON.stringify({ label: `upload ${(file.name || "photo").slice(0, 60)}`, width, height }));
+    form.append("idem_key", newIdemKey());
+    form.append("capture_source", "file_upload");
+    if (state.current.secondOpinion && state.current.guess) form.append("operator_guess", state.current.guess);
+    await post(form);
+    setPhase("live"); // no camera scene to wait for: ready for the next file
+  }, [batch.batch_id, post]);
+
   const capture = useCallback(async () => {
     const video = videoRef.current;
     if (!video || state.current.phase !== "live") return;
@@ -285,7 +308,8 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
         setAnalysis(a);
         const ready = steady.current.update(a.ok, performance.now());
         const blocked = s.queue > 0 || (s.secondOpinion && !s.guess);
-        if (ready && !blocked) void capture();
+        // with photo uploads on (demo set-up), never capture automatically: "Capture now" still works
+        if (ready && !blocked && !settings.allow_file_scans) void capture();
       }
       prev.current = px;
     }, CHECK_MS);
@@ -330,6 +354,14 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
           </label>
           <button type="button" className="secondary" disabled={camera !== "on" || phase !== "live" || queue.length > 0
                   || (secondOpinion && !guess)} onClick={() => void capture()}>{t("captureNow")}</button>
+          {settings.allow_file_scans && (
+            <label className="inline upload">
+              {t("uploadPhoto")}{" "}
+              <input type="file" accept="image/jpeg,image/png" aria-label={t("uploadPhoto")}
+                     disabled={phase === "sending" || queue.length > 0 || (secondOpinion && !guess)}
+                     onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void upload(f); }} />
+            </label>
+          )}
           {retryForm.current && phase === "live" && (
             <button type="button" className="primary" onClick={() => retryForm.current && void post(retryForm.current)}>
               {t("tryAgain")}
@@ -345,6 +377,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
                     onClick={() => setGuess("fail")}>{t("bad")}</button>
           </div>
         )}
+        {settings.allow_file_scans && <p className="note">{t("uploadNote")}</p>}
         {sendError ? <p className="error" role="alert">{errorText(sendError)}</p> : null}
       </div>
 

@@ -131,7 +131,12 @@ def _current_row(product_id: str) -> VisionModel | None:
 def _thresholds(row: VisionModel) -> Thresholds:
     if not row.thresholds_json:
         raise DomainError("NO_MODEL", f"model {row.model_version} has no calibration")
-    return Thresholds.model_validate_json(row.thresholds_json)
+    t = Thresholds.model_validate_json(row.thresholds_json)
+    if t.model_version != row.model_version:  # thresholds never score under another model's name
+        raise DomainError("NO_MODEL", f"the stored thresholds belong to model {t.model_version}, "
+                                      f"not {row.model_version}: calibrate this model again",
+                          {"model_version": row.model_version, "thresholds_for": t.model_version})
+    return t
 
 
 # ---- scoring ------------------------------------------------------------------------------------

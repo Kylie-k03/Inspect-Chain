@@ -43,8 +43,9 @@ class ScanRequest(BaseModel):
     camera: CameraInfo
     operator_guess: FinalVerdict | None = None  # second-opinion mode only
     idem_key: str = Field(min_length=8, max_length=128)
-    # Only frames from the live-camera client are accepted (P1 Task 7 step 7). C-006.
-    capture_source: Literal["live_camera"]
+    # Frames from the live-camera client (P1 Task 7 step 7, C-006). "file_upload" (C-068) is
+    # accepted only when the server's ALLOW_FILE_SCANS is on, and is marked in the record.
+    capture_source: Literal["live_camera", "file_upload"]
 
 
 class DecisionRequest(BaseModel):

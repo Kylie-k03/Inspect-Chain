@@ -26,6 +26,8 @@ const en = {
   sending: "Checking the item…",
   removeItem: "Take the item away and place the next one",
   captureNow: "Capture now",
+  uploadPhoto: "Upload a photo instead",
+  uploadNote: "Photo files are scored exactly like camera frames and marked \"source=file\" in the record.",
   secondOpinion: "Second-opinion mode",
   yourCallFirst: "Your call first: is this item good?",
   yourCall: "Your call",
@@ -98,6 +100,9 @@ const hi: Record<Key, string> = {
   sending: "सामान की जाँच हो रही है…",
   removeItem: "सामान हटाएँ और अगला रखें",
   captureNow: "अभी फ़ोटो लें",
+  // not translated yet (C-068): English until a native speaker reviews it
+  uploadPhoto: "Upload a photo instead",
+  uploadNote: "Photo files are scored exactly like camera frames and marked \"source=file\" in the record.",
   secondOpinion: "दूसरी राय मोड",
   yourCallFirst: "पहले आपकी राय: क्या यह सामान ठीक है?",
   yourCall: "आपकी राय",
@@ -168,6 +173,9 @@ const kn: Record<Key, string> = {
   sending: "ವಸ್ತುವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…",
   removeItem: "ವಸ್ತುವನ್ನು ತೆಗೆದು ಮುಂದಿನದನ್ನು ಇಡಿ",
   captureNow: "ಈಗ ಫೋಟೋ ತೆಗೆಯಿರಿ",
+  // not translated yet (C-068): English until a native speaker reviews it
+  uploadPhoto: "Upload a photo instead",
+  uploadNote: "Photo files are scored exactly like camera frames and marked \"source=file\" in the record.",
   secondOpinion: "ಎರಡನೇ ಅಭಿಪ್ರಾಯ ಮೋಡ್",
   yourCallFirst: "ಮೊದಲು ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ: ಈ ವಸ್ತು ಸರಿಯಾಗಿದೆಯೇ?",
   yourCall: "ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ",

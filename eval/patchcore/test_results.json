@@ -1,0 +1,214 @@
+{
+  "title": "Development test, not independent: same 2 physical cups, wood background unseen in training.",
+  "run": 1,
+  "model_version": "pm-456bc3f7416e",
+  "thresholds": {
+    "pass": "2.988784",
+    "unsure": "3.402667",
+    "label": "provisional, development only, fitted on the calibration defects"
+  },
+  "excluded": [
+    {
+      "split": "test_defect",
+      "file": "WhatsApp Image 2026-12-12 at 12.51.40 AM (4).jpeg",
+      "kept": "WhatsApp Image 2026-12-12 at 12.51.40 AM (3).jpeg"
+    }
+  ],
+  "n": {
+    "good": 13,
+    "defect": 14
+  },
+  "not_inspected": [
+    {
+      "file": "WhatsApp Image 2026-12-12 at 12.51.40 AM (6).jpeg",
+      "label": "good",
+      "gate_failed": "item_found"
+    }
+  ],
+  "bands": {
+    "good": {
+      "pass": 10,
+      "unsure": 0,
+      "fail": 2
+    },
+    "defect": {
+      "pass": 3,
+      "unsure": 6,
+      "fail": 5
+    }
+  },
+  "binary_unsure_as_caught": {
+    "tp": 11,
+    "fn": 3,
+    "fp": 2,
+    "tn": 10,
+    "accuracy": 0.8077,
+    "precision": 0.8462,
+    "recall_defect_detection_rate": 0.7857,
+    "f1": 0.8148,
+    "specificity": 0.8333,
+    "false_acceptance_rate": 0.2143,
+    "false_rejection_rate": 0.1667
+  },
+  "binary_unsure_as_missed": {
+    "tp": 5,
+    "fn": 9,
+    "fp": 2,
+    "tn": 10,
+    "accuracy": 0.5769,
+    "precision": 0.7143,
+    "recall_defect_detection_rate": 0.3571,
+    "f1": 0.4762,
+    "specificity": 0.8333,
+    "false_acceptance_rate": 0.6429,
+    "false_rejection_rate": 0.1667
+  },
+  "roc_auc": 0.8333333333333334,
+  "pr_auc_average_precision": 0.772,
+  "escape_rate_ci95": {
+    "k": 3,
+    "n": 14,
+    "rate": 0.21428571428571427,
+    "ci95": [
+      0.0757124833691637,
+      0.4758972377320828
+    ]
+  },
+  "false_reject_rate_ci95": {
+    "k": 2,
+    "n": 12,
+    "rate": 0.16666666666666666,
+    "ci95": [
+      0.04696414761482223,
+      0.44803635738467273
+    ]
+  },
+  "by_condition": {
+    "background=cloth": {
+      "good": {
+        "pass": 2,
+        "unsure": 0,
+        "fail": 1
+      },
+      "defect": {
+        "pass": 0,
+        "unsure": 2,
+        "fail": 0
+      }
+    },
+    "background=wood": {
+      "good": {
+        "pass": 8,
+        "unsure": 0,
+        "fail": 1
+      },
+      "defect": {
+        "pass": 3,
+        "unsure": 4,
+        "fail": 5
+      }
+    },
+    "pose=side": {
+      "good": {
+        "pass": 0,
+        "unsure": 0,
+        "fail": 2
+      },
+      "defect": {
+        "pass": 0,
+        "unsure": 2,
+        "fail": 2
+      }
+    },
+    "pose=upright": {
+      "good": {
+        "pass": 10,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 3,
+        "unsure": 4,
+        "fail": 3
+      }
+    },
+    "exposure=dark": {
+      "good": {
+        "pass": 3,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 1,
+        "unsure": 3,
+        "fail": 0
+      }
+    },
+    "exposure=normal": {
+      "good": {
+        "pass": 7,
+        "unsure": 0,
+        "fail": 2
+      },
+      "defect": {
+        "pass": 2,
+        "unsure": 3,
+        "fail": 5
+      }
+    }
+  },
+  "median_ms": 161.5,
+  "mean_ms": 356.3,
+  "scores": {
+    "good": [
+      2.0687,
+      2.129,
+      2.413,
+      2.4142,
+      2.583,
+      2.6737,
+      2.6881,
+      2.6941,
+      2.7951,
+      2.8017,
+      3.8043,
+      3.8584
+    ],
+    "defect": [
+      2.7351,
+      2.8301,
+      2.8357,
+      2.9932,
+      3.11,
+      3.1858,
+      3.309,
+      3.3491,
+      3.3518,
+      3.4069,
+      3.5214,
+      3.6507,
+      3.768,
+      4.1953
+    ]
+  },
+  "peaks_flagged": {
+    "defect": {
+      "peak_at_crop_edge": 2,
+      "of": 9
+    },
+    "good": {
+      "peak_at_crop_edge": 0,
+      "of": 2
+    }
+  },
+  "peaks_all": {
+    "defect": {
+      "peak_at_crop_edge": 2,
+      "of": 14
+    },
+    "good": {
+      "peak_at_crop_edge": 8,
+      "of": 12
+    }
+  }
+}

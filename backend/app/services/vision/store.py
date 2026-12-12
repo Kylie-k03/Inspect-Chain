@@ -14,6 +14,7 @@ corrupted bank can never score under another model's name.
 from __future__ import annotations
 
 import json
+import zipfile
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -75,7 +76,7 @@ def load(rel: str) -> LoadedModel:
             features, glare = z["features"], z["glare"]
             colour_mean = z["colour_mean"] if "colour_mean" in z.files else None
             colour_std = z["colour_std"] if "colour_std" in z.files else None
-    except (OSError, KeyError, ValueError) as exc:
+    except (OSError, KeyError, ValueError, EOFError, zipfile.BadZipFile) as exc:  # missing, truncated, corrupted
         raise DomainError("NO_MODEL", f"memory bank files missing or unreadable: {rel}") from exc
     bank = Bank(settings=PatchSettings.from_dict(meta["settings"]), memory=memory, grid=grid,
                 origin=origin, sample_ids=meta["sample_ids"])

@@ -46,6 +46,10 @@ class Settings(BaseSettings):
 
     # P1 detector backbone: resnet18 (CPU friendly), wide_resnet50_2 (heavier), tiny-random (tests)
     VISION_BACKBONE: str = "resnet18"
+    # Operator screen "Upload photo" (C-068): a photo FILE goes through the same gate, crop, model
+    # and thresholds as a camera frame; its record's camera_id starts with "source=file". Off by
+    # default: production scans come from the live camera only (C-006).
+    ALLOW_FILE_SCANS: bool = False
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 

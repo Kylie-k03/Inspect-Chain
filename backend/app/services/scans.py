@@ -136,6 +136,9 @@ def scan(who: Principal, req: ScanRequest, frames: list[bytes]) -> ScanResponse:
     if any(not f or len(f) > MAX_IMAGE_BYTES for f in frames):
         raise DomainError("BAD_SHAPE", "every frame must be a non-empty image up to 15 MB")
 
+    if req.capture_source == "file_upload" and not get_settings().ALLOW_FILE_SCANS:
+        raise DomainError("BAD_SHAPE", "photo uploads are switched off on this server (ALLOW_FILE_SCANS): "
+                                       "scan with the live camera")
     with SessionLocal() as s:
         b = get_or_404(s, Batch, req.batch_id, who)
     if b.status != "open":
@@ -159,6 +162,8 @@ def scan(who: Principal, req: ScanRequest, frames: list[bytes]) -> ScanResponse:
     verdict = band(det.score, b.threshold_pass, b.threshold_unsure)
     severity = fmt6(sum((Decimal(r.area_pct_of_roi) for r in det.regions), Decimal(0))) if verdict != "pass" else "0.000000"
     camera = f"{req.camera.label} {req.camera.width}x{req.camera.height}"
+    if req.capture_source == "file_upload":  # marked in the signed record (C-068)
+        camera = f"source=file {camera}"
 
     # Task 9 flags (recorded, never a block): the lot card on the photo, and a photo that was
     # already sent for another item of this batch (a repeated full-resolution hash). Telling two
