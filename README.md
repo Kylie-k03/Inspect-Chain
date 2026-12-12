@@ -1,5 +1,7 @@
 # Inspect Chain
 
+**Submission overview: [SUBMISSION.md](SUBMISSION.md)**
+
 Affordable AI inspection for small manufacturing units, and an audit trail a big buyer can check
 for themselves. Tech4Bharat Hackathon, Problem 4.2 (Applied AI Systems).
 
