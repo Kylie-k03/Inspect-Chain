@@ -49,6 +49,7 @@ from .lyzr_client import call_lyzr, lyzr_run
 from .number_guard import ungrounded
 from .template_review import rule_findings, run_rule_tools, template_review
 from .tools import TOOLS, call_tool, override_reasons, tool_list
+from .tools.review_tools import lot_card_unused
 
 log = logging.getLogger("inspect_chain.review")
 
@@ -239,7 +240,7 @@ def _rejected(report: ReportReply, grounding: dict[str, Any]) -> dict[str, Any] 
     return None
 
 
-def _batch_state(batch_id: str) -> tuple[str, str, str | None, int]:
+def _batch_state(batch_id: str) -> tuple[str, str, str | None, int, str]:
     if not isinstance(batch_id, str) or not _BATCH_ID.match(batch_id):
         raise DomainError("BAD_SHAPE", "batch_id must be 1-64 letters, digits, '-' or '_'")
     with SessionLocal() as s:
@@ -249,7 +250,7 @@ def _batch_state(batch_id: str) -> tuple[str, str, str | None, int]:
         if b.status == "open":
             raise DomainError("BAD_TRANSITION", f"batch {batch_id} is open: the review needs a "
                               "completed batch", {"status": b.status})
-        return b.unit_id, b.status, b.chain_tip, b.record_count
+        return b.unit_id, b.status, b.chain_tip, b.record_count, b.product_id
 
 
 def cache_key(batch_id: str, status: str, chain_tip: str | None, record_count: int) -> str:
@@ -258,8 +259,10 @@ def cache_key(batch_id: str, status: str, chain_tip: str | None, record_count: i
 
 
 def review(batch_id: str) -> BatchReview:
-    unit_id, status, tip, count = _batch_state(batch_id)
+    unit_id, status, tip, count, product_id = _batch_state(batch_id)
     key = cache_key(batch_id, status, tip, count)
+    if lot_card_unused(product_id):
+        key = canonical_sha256({"review": key, "lot_card": "not used for this product"})
     cached = _cached(batch_id, key)
     if cached is not None:
         return cached  # same status and records: no Lyzr call

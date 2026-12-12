@@ -35,6 +35,7 @@ from ...db.models_core import Batch
 from ...db.session import SessionLocal
 from ...schemas.common import SixDec, fmt6
 from ...schemas.report_manifest import DispatchBlock, ManifestFlag
+from ...services.capture import config as capture_config
 from ...services.report.manifest_builder import build_manifest, is_override
 from ...services.trust.append import records_for_batch
 from ...services.trust.bundle_verify import ratio6
@@ -91,6 +92,15 @@ class BatchSummaryOut(_Out):
     model_version: str | None
     rule_set_version: str | None
     operators: list[str]
+
+
+class CardlessCupSummary(BatchSummaryOut):
+    lot_card: Literal["not used for this product"] = "not used for this product"
+
+
+def lot_card_unused(product_id: str) -> bool:
+    # Only the P-02 cup demo pairs gray-card-off capture with no lot card.
+    return product_id == "P-02" and capture_config.load(product_id).config.gray_card == "off"
 
 
 class OperatorOverrides(_Out):
@@ -224,7 +234,11 @@ def _load(batch_id: str) -> tuple[Batch, list[dict[str, Any]]]:
 def batch_summary(args: ToolArgs) -> BatchSummaryOut:
     batch, recs = _load(args.batch_id)
     m = build_manifest(batch, recs)
-    return BatchSummaryOut(
+    summary_type = BatchSummaryOut
+    if lot_card_unused(batch.product_id):
+        summary_type = CardlessCupSummary
+        m["flags"] = [f for f in m["flags"] if f["code"] != "LOT_CARD_UNREADABLE"]
+    return summary_type(
         batch_id=m["batch_id"], status=batch.status, seeded=m["seeded"], batch_size=m["batch_size"],
         scanned=m["scanned"], coverage=m["coverage"], final_pass=m["pass"], final_fail=m["fail"],
         unsure_resolved=m["unsure_resolved"], overrides=m["overrides"], defect_rate=m["defect_rate"],
@@ -296,7 +310,7 @@ def lighting_and_capture_stats(args: ToolArgs) -> LightingCaptureOut:
         glare_masked_pct_median=fmt6(median_low(glare)), glare_masked_pct_max=fmt6(max(glare)),
         gate_failures=dict(sorted(gates.items())),
         cameras=[CameraCount(camera_id=c, scans=n) for c, n in sorted(cams.items())],
-        lot_card_unreadable=sum(r["lot_card_match"] is None for r in recs),
+        lot_card_unreadable=0 if lot_card_unused(batch.product_id) else sum(r["lot_card_match"] is None for r in recs),
         lot_card_mismatch=sum(r["lot_card_match"] is False for r in recs))
 
 

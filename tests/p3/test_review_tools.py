@@ -91,6 +91,24 @@ def test_lighting_finds_the_poor_stretch(b014):
     assert [c.camera_id for c in out.cameras] == ["cam-laptop-1"] and out.source == "seeded"
 
 
+@pytest.mark.parametrize("product,gray_card,unused", [
+    ("P-02", "off", True), ("P-02", "on", False), ("P01", "off", False),
+])
+def test_review_lot_card_policy(b014, monkeypatch, product, gray_card, unused):
+    batch, records = rt._load(b014)
+    batch.product_id = product  # detached review input
+    settings = rt.capture_config.load(product)
+    settings.config.gray_card = gray_card
+    monkeypatch.setattr(rt, "_load", lambda _: (batch, records))
+    monkeypatch.setattr(rt.capture_config, "load", lambda _: settings)
+    summary = run("batch_summary").model_dump()
+    lighting = run("lighting_and_capture_stats")
+    assert summary.get("lot_card") == ("not used for this product" if unused else None)
+    assert ("LOT_CARD_UNREADABLE" in {f["code"] for f in summary["flags"]}) == (not unused)
+    assert lighting.lot_card_unreadable == (0 if unused else 3)
+    assert lighting.lot_card_mismatch == 1
+
+
 def test_second_opinions_only_where_recorded(b014):
     out = run("second_opinion_stats")
     assert out.available and [o.operator_id for o in out.operators] == ["op1"]
