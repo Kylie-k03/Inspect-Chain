@@ -1,0 +1,80 @@
+# Capture a cup from iPhone Safari
+
+Run the backend and Vite on A’s Windows laptop. The phone opens the operator screen over trusted HTTPS. Vite forwards same-origin `/api/` requests to the loopback backend, including login, scans, decisions and heatmaps. Only the frontend port needs to be reachable from the phone.
+
+## 1. Prepare the laptop certificate
+
+Install mkcert once. On Windows with Chocolatey, run `choco install mkcert` in an administrator terminal. Open a new PowerShell window as the Windows user who will run Vite, then run the following. Use the **IPv4 Address** under the connected Wi-Fi adapter in `ipconfig`. [mkcert installation instructions](https://github.com/FiloSottile/mkcert#installation)
+
+```powershell
+mkcert -install
+ipconfig
+$wifiIP = Read-Host 'Current laptop Wi-Fi IPv4 address'
+$tlsDir = Join-Path $env:LOCALAPPDATA 'InspectChain\tls'
+New-Item -ItemType Directory -Force -Path $tlsDir | Out-Null
+mkcert -cert-file "$tlsDir\lan.pem" -key-file "$tlsDir\lan-key.pem" $wifiIP localhost 127.0.0.1 ::1
+```
+
+**After an IP change**, stop Vite, find the new laptop IP and regenerate the leaf certificate under the same Windows account. Restart Vite and open the new URL. The existing CA on the phone remains usable.
+
+```powershell
+ipconfig
+$wifiIP = Read-Host 'New laptop Wi-Fi IPv4 address'
+$tlsDir = Join-Path $env:LOCALAPPDATA 'InspectChain\tls'
+mkcert -cert-file "$tlsDir\lan.pem" -key-file "$tlsDir\lan-key.pem" $wifiIP localhost 127.0.0.1 ::1
+```
+
+## 2. Trust the public CA on the iPhone
+
+Run `Join-Path (mkcert -CAROOT) 'rootCA.pem'` to locate the **public** certificate. Send that one file to the intended iPhone and open it to download the profile. Never share or copy `rootCA-key.pem`. The server key `lan-key.pem` also stays on the laptop. All certificate files live outside this repository.
+
+In Settings, tap **Profile Downloaded** (or **General → VPN & Device Management**), select the mkcert profile and install it. Then go to **Settings → General → About → Certificate Trust Settings** and enable full trust for that root. [Apple’s certificate trust instructions](https://support.apple.com/en-us/102390)
+
+## 3. Allow the LAN frontend
+
+On a trusted demo Wi-Fi or hotspot, check the active profile with `Get-NetConnectionProfile`. For a **Private** network, run once in administrator PowerShell:
+
+```powershell
+New-NetFirewallRule -DisplayName 'Inspect Chain phone capture' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 5173 -RemoteAddress LocalSubnet -Profile Private
+```
+
+If campus policy uses a Public network, use a trusted private hotspot for the rehearsal. After the demo you can remove this rule with `Remove-NetFirewallRule -DisplayName 'Inspect Chain phone capture'`.
+
+## 4. Start capture
+
+From the project root, start the backend with A’s installed P-02 model and existing demo database. Keep A’s chosen threshold set. The following flags allow both live capture and an upload comparison. With uploads enabled, live capture is manual.
+
+```powershell
+$env:USE_STUBS_VISION='false'
+$env:USE_STUBS_RULES='false'
+$env:USE_STUBS_TRUST='false'
+$env:USE_STUBS_REPORT='false'
+$env:ALLOW_FILE_SCANS='true'
+.\make.ps1 dev
+```
+
+In a second PowerShell window from the same directory:
+
+```powershell
+.\make.ps1 web-dev-lan
+```
+
+If using a custom backend `PORT`, set it in both windows. Open `https://<laptop-Wi-Fi-IPv4>:5173/operator` in Safari, allow camera access and sign in as the operator. On the laptop use `https://localhost:5173` for the owner console and open a P-02 batch. The ordinary laptop-only workflow still uses `.\make.ps1 web-dev` over HTTP in a separate session.
+
+## 5. Rehearse before recording
+
+1. Hold the phone **portrait**, rear camera facing an upright cup. Keep the whole cup in frame with some space around it and use a steady, well-lit background. The browser requests 1920×1080 as an ideal. Safari selects the stream size and orientation. The app sends JPEG frames at the video’s actual width and height and records those dimensions.
+2. The training photos were portrait 960×1280. For a landscape frame, the existing P-02 crop searches the configured inspection region for the dark item and takes a padded square around it, clipped at image edges. It does not rotate the cup or convert the whole frame to portrait. The existing detector resizes its crop to the model input. Keep the cup away from the edges. Live exposure, framing and compression can differ from WhatsApp photos, so do a few practice captures before recording.
+3. Select the batch and use **Capture now** for a good cup, then a crushed cup. Remove the first item and resolve any pending decision before the next scan. Both live frames and uploads use multipart `POST /scans`, the quality gate, product crop, pinned model and pinned thresholds. If the gate requests a new frame, capture again. Record the observed verdict for each cup. Check the heatmap on the phone’s decision screen when the detector supplies one. On the laptop check the owner dashboard counts after the operator saves the decision.
+4. For the demo video, start **Screen Recording** from iPhone Control Centre after signing in. Return to Safari, capture the cups, show the verdict and heatmap, then stop the recording. The owner dashboard shows batch figures; use the phone recording for the decision screen.
+5. To check provenance, include one upload in the same practice batch and note its serial. Complete and sign, then download the bundle and PDF. In the bundle, live camera records have `camera_id` like `source=live Back Camera 1080x1920`; the track label and dimensions vary by device. Uploaded records begin with `source=file`. The signed PDF lists the uploaded serial under **Photo uploads (source=file)** and omits the live serial from that list. The bundle contains the explicit live label. Earlier live records retain their original camera label.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Safari shows a certificate warning | Match the URL IP to the current certificate. Check that the correct root profile is installed and full trust enabled. Restart Vite after replacing its certificate. |
+| Camera is blocked or the preview stays empty | Open the HTTPS IP URL in Safari, allow Camera in the site’s settings, and reload. Close any other app using the camera. |
+| Phone cannot reach the laptop | Open the HTTPS URL on the laptop first. Check Wi-Fi IPv4, port 5173 and the active firewall profile. College Wi-Fi may isolate clients. Connect both devices to a private phone hotspot (a second phone can host it), regenerate the leaf certificate for the laptop’s new IP, and retry. |
+| Login or scans fail while the page loads | Open `https://<laptop-IP>:5173/api/health`. Check the backend is running, both windows agree on its port, and Vite was started with `web-dev-lan`. |
+| Vite reports a missing PEM file | Run mkcert under the same Windows user and use the exact leaf filenames above. |

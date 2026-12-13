@@ -279,7 +279,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
     blobs.forEach((b, i) => form.append("frames", b, `frame-${i}.jpg`));
     form.append("batch_id", batch.batch_id);
     form.append("client_checks", JSON.stringify({ ...metrics.current, steady_ms: STEADY_MS }));
-    form.append("camera", JSON.stringify({ label: track?.label || "camera", width: video.videoWidth, height: video.videoHeight }));
+    form.append("camera", JSON.stringify({ label: `source=live ${track?.label || "camera"}`, width: video.videoWidth, height: video.videoHeight }));
     form.append("idem_key", newIdemKey());
     form.append("capture_source", "live_camera");
     if (state.current.secondOpinion && state.current.guess) form.append("operator_guess", state.current.guess);
