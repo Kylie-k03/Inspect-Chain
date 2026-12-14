@@ -12,7 +12,7 @@ import type { Batch } from "../lib/types";
 import { DemoBanner, useFactory, useSignOut } from "../shared/Layout";
 import { errorText, useAsync } from "../shared/ui";
 import { newIdemKey, opApi, type PendingScan, type ScanResponse } from "./api";
-import { analyse, CHECK_ORDER, Steadiness, type Analysis, type CaptureSettings, type Pixels } from "./checks";
+import { analyse, CHECK_ORDER, frameDiff, StationVisit, STATION_PRESENT_DIFF, Steadiness, type Analysis, type CaptureSettings, type Pixels } from "./checks";
 import { DecisionPanel, defectTypesFor, VerdictBanner } from "./Decision";
 import { LANGS, serverKey, useLang, type Key, type Lang } from "./i18n";
 import { useVoice } from "./voice";
@@ -185,6 +185,14 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
   const [guess, setGuess] = useState<"pass" | "fail" | null>(null);
   const [sendError, setSendError] = useState<unknown>(null);
   const retryForm = useRef<FormData | null>(null);
+  const posting = useRef(false);
+  const [stationMode, setStationMode] = useState(false);
+  const visit = useRef<StationVisit | null>(null);
+  const [difference, setDifference] = useState<number | null>(null);
+  const [missed, setMissed] = useState(0);
+  const [selectedSerial, setSelectedSerial] = useState<string | null>(null);
+  const [savingDecision, setSavingDecision] = useState(false);
+  const [awaitingNext, setAwaitingNext] = useState(false);
 
   const metrics = useRef<Analysis["metrics"]>({});
   const prev = useRef<Pixels | null>(null);
@@ -216,6 +224,8 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
   }, []);
 
   const post = useCallback(async (form: FormData) => {
+    if (posting.current) return;
+    posting.current = true;
     setPhase("sending");
     setSendError(null);
     try {
@@ -228,18 +238,23 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
         setQueue((q) => [...q, r as ScanResponse & { serial_id: string }]);
       }
       if (r.verdict === "pass") onRecorded();
-      setPhase("wait_new_item");
+      if (stationMode) {
+        latched.current = false; // release transport; the visit still owns the physical shutter
+        setPhase("live");
+      } else setPhase("wait_new_item");
     } catch (e) {
       retryForm.current = form; // same idem_key on retry: never a second record
       setSendError(e);
       setPhase("live");
+    } finally {
+      posting.current = false;
     }
-  }, [onRecorded, say]);
+  }, [onRecorded, say, stationMode]);
 
   // C-068: a photo FILE goes to the same POST /scans (same gate, crop, model, thresholds);
   // the server marks its record "source=file". Shown only when the server allows it.
   const upload = useCallback(async (file: File | undefined) => {
-    if (!file || latched.current || state.current.queue > 0) return;
+    if (!file || latched.current || (!stationMode && state.current.queue > 0)) return;
     latched.current = true;
     setPhase("sending");
     let width = 1, height = 1;
@@ -258,12 +273,13 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
     form.append("capture_source", "file_upload");
     if (state.current.secondOpinion && state.current.guess) form.append("operator_guess", state.current.guess);
     await post(form);
-  }, [batch.batch_id, post]);
+  }, [batch.batch_id, post, stationMode]);
 
   const capture = useCallback(async () => {
     const video = videoRef.current;
-    if (!video || latched.current || state.current.queue > 0) return;
+    if (!video || latched.current || (!stationMode && state.current.queue > 0)) return;
     latched.current = true;
+    const capturingVisit = visit.current;
     setPhase("sending");
     const blobs: Blob[] = [];
     try {
@@ -273,10 +289,15 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
         if (i < FRAMES - 1) await wait(FRAME_GAP_MS);
       }
     } catch {
+      if (capturingVisit) capturingVisit.captured = false;
       setPhase("camera_error");
       return;
     }
-    if (!blobs.length) { setPhase("camera_error"); return; }
+    if (!blobs.length) {
+      if (capturingVisit) capturingVisit.captured = false;
+      setPhase("camera_error");
+      return;
+    }
     const track = (video.srcObject as MediaStream | null)?.getVideoTracks()[0];
     const form = new FormData();
     blobs.forEach((b, i) => form.append("frames", b, `frame-${i}.jpg`));
@@ -299,20 +320,48 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
       const px = grab(video, canvas, ANALYSIS_WIDTH);
       if (!px) return;
       const s = state.current;
+      const now = performance.now();
+      const station = visit.current;
+      let aboveThreshold = false;
+      if (stationMode) {
+        if (!station) return;
+        if (px.width !== station.reference.width || px.height !== station.reference.height) {
+          visit.current = null;
+          setDifference(null);
+          steady.current.reset();
+          return;
+        }
+        const diff = frameDiff(px, station.reference, null);
+        setDifference(diff);
+        aboveThreshold = diff > STATION_PRESENT_DIFF;
+        if (station.observe(diff, now)) {
+          setMissed(n => n + 1);
+          if (s.phase === "camera_error") {
+            latched.current = false;
+            setPhase("live");
+          }
+        }
+        if (!aboveThreshold) steady.current.reset();
+      }
       if (s.phase === "live" && !latched.current) {
         const a = analyse(px, settings, prev.current);
         metrics.current = a.metrics;
         setAnalysis(a);
-        const ready = steady.current.update(a.ok, performance.now());
-        const blocked = s.queue > 0 || (s.secondOpinion && !s.guess);
-        if (ready && !blocked) void capture();
+        const eligible = !stationMode || (aboveThreshold && !station?.captured);
+        const ready = steady.current.update(eligible && a.ok, now);
+        const blocked = !stationMode && (s.queue > 0 || (s.secondOpinion && !s.guess));
+        if (ready && !blocked) {
+          if (station) station.captured = true;
+          void capture();
+        }
       }
       prev.current = px;
     }, CHECK_MS);
     return () => clearInterval(timer);
-  }, [camera, settings, capture]);
+  }, [camera, settings, capture, stationMode]);
 
   function rearm() {
+    visit.current?.resetVisit();
     steady.current.reset();
     prev.current = null;
     latched.current = false;
@@ -321,15 +370,45 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
     setPhase("live");
   }
 
-  const current = queue[0];
+  function toggleStation(enabled: boolean) {
+    visit.current = null;
+    setDifference(null);
+    setStationMode(enabled);
+    setSecondOpinion(false);
+    setGuess(null);
+    const needNext = !enabled && (queue.length > 0 || !!last);
+    rearm();
+    if (needNext) {
+      latched.current = true;
+      setPhase("wait_new_item");
+    }
+  }
+
+  function setEmpty() {
+    if (!videoRef.current || !canvasRef.current) return;
+    const px = grab(videoRef.current, canvasRef.current, ANALYSIS_WIDTH);
+    if (!px) return;
+    visit.current = new StationVisit(px);
+    setDifference(0);
+    rearm();
+  }
+
+  const current = stationMode ? queue.find(scan => scan.serial_id === selectedSerial) ?? queue[0] : queue[0];
+  const canAdvance = stationMode
+    ? (visit.current?.captured || phase === "camera_error") && phase !== "sending" && !retryForm.current
+    : (phase === "wait_new_item" || phase === "camera_error") && !current;
   const status = phase === "sending" ? t("sending")
     : phase === "camera_error" ? t("frameError")
     : retryForm.current ? t("tryAgain")
+    : stationMode && !visit.current ? t("setEmpty")
+    : stationMode && !visit.current?.present ? t("stationEmpty")
+    : stationMode && visit.current?.captured ? t("removeItem")
+    : stationMode && !analysis?.ok ? t("stationPresent")
     : phase === "wait_new_item" ? t("capturedNext")
     : analysis?.ok ? t("holdStill") : t("ready");
 
   return (
-    <div className="scanner">
+    <div className={stationMode ? "scanner station" : "scanner"}>
       <div className="camera-box">
         {camera === "blocked" ? <p className="error">{t("cameraBlocked")}</p> : (
           <>
@@ -340,9 +419,19 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
         <canvas ref={canvasRef} hidden />
       </div>
 
-      <div className="guidance" aria-live="polite">
-        <p className="status-line">{status}</p>
-        {analysis && phase === "live" && (
+      <div className="guidance">
+        <label className="inline"><input type="checkbox" checked={stationMode}
+          disabled={phase === "sending" || !!retryForm.current || savingDecision || awaitingNext}
+          onChange={e => toggleStation(e.target.checked)} />{t("stationMode")}</label>
+        {stationMode && <div>
+          <button type="button" disabled={camera !== "on" || phase === "sending" || !!retryForm.current}
+            onClick={setEmpty}>{t(visit.current ? "resetEmpty" : "setEmpty")}</button>
+          <p>{t("difference")} {difference?.toFixed(1) ?? "—"} / {t("threshold")} {STATION_PRESENT_DIFF}</p>
+          <p className={missed ? "problem" : "note"} role="status">{t("missedItems")} {missed}
+            {missed > 0 && <> · {t("missedWarning")}</>}</p>
+        </div>}
+        <p className="status-line" aria-live="polite">{status}</p>
+        {analysis && phase === "live" && (!stationMode || (visit.current?.present && !visit.current.captured)) && (
           <>
             <ul className="row wrap plain checks">
               {CHECK_ORDER.filter((c) => analysis.checks[c] !== undefined).map((c) => (
@@ -355,20 +444,22 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
           </>
         )}
         <div className="row wrap">
-          <label className="inline">
-            <input type="checkbox" checked={secondOpinion} onChange={(e) => { setSecondOpinion(e.target.checked); setGuess(null); }} />
-            {t("secondOpinion")}
-          </label>
-          <button type="button" className="secondary" disabled={camera !== "on" || latched.current || phase !== "live" || queue.length > 0
-                  || (secondOpinion && !guess)} onClick={() => void capture()}>{t("captureNow")}</button>
-          {(phase === "wait_new_item" || phase === "camera_error") && !current && (
+          {!stationMode && <>
+            <label className="inline">
+              <input type="checkbox" checked={secondOpinion} onChange={(e) => { setSecondOpinion(e.target.checked); setGuess(null); }} />
+              {t("secondOpinion")}
+            </label>
+            <button type="button" className="secondary" disabled={camera !== "on" || latched.current || phase !== "live" || queue.length > 0
+                    || (secondOpinion && !guess)} onClick={() => void capture()}>{t("captureNow")}</button>
+          </>}
+          {canAdvance && (
             <button type="button" className="primary" onClick={rearm}>{t("nextItem")}</button>
           )}
           {settings.allow_file_scans && (
             <label className="inline upload">
               {t("uploadPhoto")}{" "}
               <input type="file" accept="image/jpeg,image/png" aria-label={t("uploadPhoto")}
-                     disabled={latched.current || queue.length > 0 || (secondOpinion && !guess)}
+                     disabled={latched.current || (!stationMode && queue.length > 0) || (secondOpinion && !guess)}
                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void upload(f); }} />
             </label>
           )}
@@ -391,11 +482,23 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
         {sendError ? <p className="error" role="alert">{errorText(sendError)}</p> : null}
       </div>
 
-      {current ? (
+      {stationMode && <aside className="station-queue">
+        <h2>{t("pending")} ({queue.length})</h2>
+        <div className="row wrap">{queue.map(scan => <button key={scan.serial_id} type="button"
+          disabled={savingDecision} aria-pressed={scan.serial_id === current?.serial_id} onClick={() => setSelectedSerial(scan.serial_id)}>
+          {scan.serial_id} · {t(VERDICT_KEY[scan.verdict])}</button>)}</div>
+        {current && <DecisionPanel key={current.serial_id} scan={current} t={t} lang={lang} defectTypes={defectTypes}
+          stationMode onSaving={setSavingDecision} onDone={() => {
+            setQueue(q => q.filter(scan => scan.serial_id !== current.serial_id));
+            onRecorded();
+          }} />}
+      </aside>}
+      {!stationMode && current ? (
         <>
           {queue.length > 1 && <p className="note">{t("pending")}: {queue.length}</p>}
           <DecisionPanel key={current.serial_id} scan={current} t={t} lang={lang} defectTypes={defectTypes}
-                         onDone={() => { setQueue((q) => q.slice(1)); if (queue.length === 1) rearm(); onRecorded(); }} />
+                         onSaving={setSavingDecision} onSaved={() => setAwaitingNext(true)}
+                         onDone={() => { setAwaitingNext(false); setQueue((q) => q.slice(1)); if (queue.length === 1) rearm(); onRecorded(); }} />
         </>
       ) : last ? <VerdictBanner scan={last} t={t} lang={lang} /> : null}
     </div>

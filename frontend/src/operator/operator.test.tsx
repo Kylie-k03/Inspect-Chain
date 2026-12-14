@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type MockInstance } from "vitest";
 import { setSession } from "../lib/session";
 import { BATCH, mockApi } from "../test/mockApi";
 import type { ScanResponse } from "./api";
@@ -205,7 +205,11 @@ describe("decisions", () => {
 });
 
 describe("scanner", () => {
-  it("captures once after 600 ms with upload enabled and re-arms only on Next item", async () => {
+  async function withCamera(run: (camera: {
+    tick: (ms: number) => Promise<void>;
+    show: (frame: Pixels) => void;
+    scan: MockInstance<typeof opApi.scan>;
+  }) => Promise<void>) {
     vi.useFakeTimers();
     const start = Date.now();
     vi.spyOn(performance, "now").mockImplementation(() => Date.now() - start);
@@ -221,14 +225,31 @@ describe("scanner", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => cb(new Blob(["frame"])));
     const scan = vi.spyOn(opApi, "scan").mockResolvedValue(FAIL);
     const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    let unmount: (() => void) | undefined;
     try {
       loginAsOperator();
-      mockApi({ "POST /scans/B-001-0001/decision": { record_hash: "c".repeat(64), rule_result: null } });
+      mockApi({
+        "POST /scans/B-001-0001/decision": { record_hash: "c".repeat(64), rule_result: null },
+        "POST /scans/B-001-0002/decision": { record_hash: "d".repeat(64), rule_result: null },
+      });
       const view = render(<Scanner batch={BATCH as never} settings={{ ...SETTINGS, allow_file_scans: true }}
         t={t} lang="en" initialPending={[]} onRecorded={() => undefined} />);
+      unmount = view.unmount;
       const video = view.container.querySelector("video")!;
       Object.defineProperties(video, { videoWidth: { value: 960 }, videoHeight: { value: 720 } });
       await tick(0);
+      await run({ tick, show: next => { frame = next; }, scan });
+    } finally {
+      unmount?.();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+      if (oldDevices) Object.defineProperty(navigator, "mediaDevices", oldDevices);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  }
+
+  it("captures once after 600 ms with upload enabled and re-arms only on Next item", () =>
+    withCamera(async ({ tick, show, scan }) => {
       // At 150 ms there is no previous frame. The first steady pair is at 300 ms.
       await tick(899);
       expect(HTMLCanvasElement.prototype.toBlob).not.toHaveBeenCalled();
@@ -242,20 +263,94 @@ describe("scanner", () => {
       expect((screen.getByRole("button", { name: "Next item" }) as HTMLButtonElement).disabled).toBe(true);
       await tick(1500);
       await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stain" })); });
-      frame = scene({ brightness: 0.8 });
+      show(scene({ brightness: 0.8 }));
       await tick(1500);
       expect(scan).toHaveBeenCalledTimes(1);
       fireEvent.click(screen.getByRole("button", { name: "Next item" }));
       await tick(1200);
       expect(scan).toHaveBeenCalledTimes(2);
-      view.unmount();
-    } finally {
-      vi.useRealTimers();
-      vi.restoreAllMocks();
-      if (oldDevices) Object.defineProperty(navigator, "mediaDevices", oldDevices);
-      else Reflect.deleteProperty(navigator, "mediaDevices");
-    }
-  });
+    }));
+
+  it("stations capture one burst per visit, re-arm after 300 ms empty and keep pending decisions independent", () =>
+    withCamera(async ({ tick, show, scan }) => {
+      const mode = screen.getByRole("checkbox", { name: "Station auto mode" });
+      expect((mode as HTMLInputElement).checked).toBe(false);
+      fireEvent.click(mode);
+      await tick(1200);
+      expect(scan).not.toHaveBeenCalled();
+      const empty = scene({ brightness: 0.5 });
+      show(empty);
+      fireEvent.click(screen.getByRole("button", { name: "Set empty station" }));
+      await tick(900);
+      expect(screen.getByText("Station empty, waiting for item")).toBeTruthy();
+      expect(scan).not.toHaveBeenCalled();
+      scan.mockResolvedValueOnce(FAIL).mockResolvedValueOnce({ ...FAIL, serial_id: "B-001-0002" });
+      show(scene());
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(1);
+      expect(scan.mock.calls[0][0].getAll("frames")).toHaveLength(2);
+      expect(scan.mock.calls[0][0].get("capture_source")).toBe("live_camera");
+      show(empty);
+      await tick(300); // two empty observations, only 150 ms apart
+      show(scene());
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(1);
+      show(empty);
+      await tick(450);
+      show(scene());
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("heading", { name: "Waiting for your decision (2)" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /B-001-0002/ }));
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stain" })); });
+      expect(screen.getByRole("button", { name: /B-001-0001/ })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /B-001-0002/ })).toBeNull();
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(2);
+      fireEvent.click(mode);
+      show(empty);
+      await tick(450);
+      show(scene());
+      await tick(1200);
+      expect(scan).toHaveBeenCalledTimes(2);
+      expect((screen.getByRole("button", { name: "Next item" }) as HTMLButtonElement).disabled).toBe(true);
+    }));
+
+  it("counts missed visits once and tracks empty intervals while a scan is in flight", () =>
+    withCamera(async ({ tick, show, scan }) => {
+      const empty = scene({ brightness: 0.5 });
+      show(empty);
+      fireEvent.click(screen.getByRole("checkbox", { name: "Station auto mode" }));
+      fireEvent.click(screen.getByRole("button", { name: "Set empty station" }));
+      show(scene({ flat: true }));
+      await tick(1200);
+      show(empty);
+      await tick(900);
+      expect(scan).not.toHaveBeenCalled();
+      expect(screen.getByText(/not recorded\): 1/)).toBeTruthy();
+      let finish!: (r: ScanResponse) => void;
+      scan.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+        .mockResolvedValueOnce({ ...FAIL, serial_id: "B-001-0002" })
+        .mockResolvedValueOnce({ ...FAIL, serial_id: "B-001-0003" });
+      show(scene());
+      await tick(1500);
+      show(empty);
+      await tick(450);
+      show(scene());
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(1);
+      await act(async () => { finish(FAIL); });
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByRole("button", { name: "Next item" }));
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(3);
+      show(empty);
+      fireEvent.click(screen.getByRole("button", { name: "Reset empty station" }));
+      await tick(1500);
+      expect(screen.getByText(/not recorded\): 1/)).toBeTruthy();
+      expect(scan).toHaveBeenCalledTimes(3);
+    }));
 
   it("explains a missing camera and still shows waiting decisions", async () => {
     loginAsOperator();

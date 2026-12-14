@@ -69,6 +69,16 @@ If using a custom backend `PORT`, set it in both windows. Open `https://<laptop-
 4. For the demo video, start **Screen Recording** from iPhone Control Centre after signing in. Return to Safari, capture the cups, show the verdict and heatmap, then stop the recording. The owner dashboard shows batch figures; use the phone recording for the decision screen.
 5. To check provenance, include one upload in the same practice batch and note its serial. Complete and sign, then download the bundle and PDF. In the bundle, live camera records have `camera_id` like `source=live Back Camera 1080x1920`; the track label and dimensions vary by device. Uploaded records begin with `source=file`. The signed PDF lists the uploaded serial under **Photo uploads (source=file)** and omits the live serial from that list. The bundle contains the explicit live label. Earlier live records retain their original camera label.
 
+## Station mode demo
+
+1. Fix the laptop webcam or phone in place, facing a plain, contrasting surface. Use diffuse light and keep reflections off the white rim. Open the batch, turn on **Station auto mode**, clear the station (including hands), let exposure settle, and tap **Set empty station**. Look for **Station empty, waiting for item**.
+2. Watch **Difference from empty**. It measures the mean absolute gray-level change across the preview on a 0–255 scale. Empty should stay below 10; one cup should take the reading clearly above 10. If the cup is too small in the frame, move the fixed camera closer while keeping the entire cup visible. Tap **Reset empty station** with the station clear after moving the camera or changing the light. The threshold of 10 was selected in a simulated 320×240 preview: a small uniform exposure change measured 3.0 and a dark cup-shaped region measured 17.22. Check the actual rig before recording.
+3. Move one cup into view, withdraw your hand, and pause until the preview checks have passed continuously for 600 ms. The camera takes one two-frame burst. Leave the cup in place briefly to demonstrate that it captures once. Remove it and wait for the empty status before introducing the next cup (allow about half a second so the preview can observe 300 ms empty). **Next item** is a manual override; pressing it with the same cup still in view allows that cup to be scanned again.
+4. Leave an UNSURE or FAIL decision pending and scan the next cup. Select a serial in **Waiting for your decision** to review it. Saving clears that entry. Resolve every pending decision before completing the batch. The station sends one scan request at a time. If sending fails, use **Try again** to retry that same scan.
+5. To demonstrate a missed item, move a cup through the view long enough to register presence and remove it before the checks pass. After the empty interval, **Items passed without inspection** increases once. Set the cup aside for inspection. This counter is local to the open scanner screen and disappears when you leave or reload it. It creates no scan, record or report entry. An item that stays below the presence threshold or crosses entirely between preview samples cannot be counted.
+
+Station mode starts off. Turning it off returns to the decision-and-**Next item** workflow. Station camera scans use the existing live source label and scan pipeline.
+
 ## Troubleshooting
 
 | Symptom | Check |

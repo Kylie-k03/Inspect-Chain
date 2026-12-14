@@ -51,6 +51,38 @@ export interface Analysis {
 }
 
 export const STEADY_DIFF = 3.0; // mean gray-level change between two checks
+export const STATION_PRESENT_DIFF = 10; // whole-frame gray levels (0–255); independent of product limits
+const STATION_EMPTY_MS = 300;
+
+/** Track a physical visit even while a previous scan request is in flight. */
+export class StationVisit {
+  present = false;
+  captured = false;
+  private emptySince: number | null = null;
+
+  constructor(readonly reference: Pixels) {}
+
+  resetVisit() {
+    this.present = false;
+    this.captured = false;
+    this.emptySince = null;
+  }
+
+  observe(difference: number, now: number) {
+    if (difference > STATION_PRESENT_DIFF) {
+      this.present = true;
+      this.emptySince = null;
+    } else if (this.present) {
+      this.emptySince ??= now;
+      if (now - this.emptySince >= STATION_EMPTY_MS) {
+        const missed = !this.captured;
+        this.resetVisit();
+        return missed;
+      }
+    }
+    return false;
+  }
+}
 
 type Box = [number, number, number, number];
 

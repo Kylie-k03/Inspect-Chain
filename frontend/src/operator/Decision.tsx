@@ -53,11 +53,14 @@ function useAnswerKeys(serial: string) {
   };
 }
 
-export function DecisionPanel({ scan, t, lang, onDone, defectTypes = DEFECT_TYPES }: {
+export function DecisionPanel({ scan, t, lang, onDone, stationMode = false, onSaving, onSaved, defectTypes = DEFECT_TYPES }: {
   scan: ScanResponse & { serial_id: string };
   t: T;
   lang: Lang;
   onDone: (r: DecisionResponse) => void;
+  stationMode?: boolean;
+  onSaving?: (busy: boolean) => void;
+  onSaved?: () => void;
   defectTypes?: string[];
 }) {
   const [choice, setChoice] = useState<"pass" | "fail" | null>(null);
@@ -70,13 +73,17 @@ export function DecisionPanel({ scan, t, lang, onDone, defectTypes = DEFECT_TYPE
 
   const send = async (body: Omit<DecisionBody, "idem_key">) => {
     setBusy(true);
+    onSaving?.(true);
     setError(null);
     try {
-      setDone(await opApi.decide(scan.serial_id, withKey(body)));
+      const result = await opApi.decide(scan.serial_id, withKey(body));
+      if (stationMode) onDone(result);
+      else { setDone(result); onSaved?.(); }
     } catch (e) {
       setError(e);
     } finally {
       setBusy(false);
+      onSaving?.(false);
     }
   };
   const reasonText = reason ? t(reason) : null;
@@ -155,7 +162,7 @@ export function DecisionPanel({ scan, t, lang, onDone, defectTypes = DEFECT_TYPE
           )}
         </>
       )}
-      <button type="button" className="secondary" disabled>{t("nextItem")}</button>
+      {!stationMode && <button type="button" className="secondary" disabled>{t("nextItem")}</button>}
       {error ? (
         <p className="error" role="alert">
           {error instanceof ApiError && error.status === 0 ? t("tryAgain") + ": " : ""}{errorText(error)}

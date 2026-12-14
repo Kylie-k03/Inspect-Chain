@@ -6,6 +6,14 @@
 .batch-head { gap: 16px; align-items: baseline; }
 .batch-head h1 { margin: 0; }
 .scanner { display: grid; gap: 12px; }
+.station-queue { min-width: 0; }
+.station-queue h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.station-queue .decision-panel { margin-top: 12px; }
+@media (min-width: 760px) {
+  .scanner.station { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .station > .camera-box, .station > .guidance, .station > .verdict { grid-column: 1; }
+  .station > .station-queue { grid-column: 2; grid-row: 1 / span 3; }
+}
 .camera-box { position: relative; background: #000; border-radius: 10px; overflow: hidden; min-height: 120px; }
 .camera-box video { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
 .camera-box .error { color: #fff; padding: 16px; }

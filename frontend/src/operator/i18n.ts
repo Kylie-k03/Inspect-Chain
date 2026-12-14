@@ -10,6 +10,15 @@ export const LANGS: { id: Lang; label: string }[] = [
 ];
 
 const en = {
+  stationMode: "Station auto mode",
+  setEmpty: "Set empty station",
+  resetEmpty: "Reset empty station",
+  stationEmpty: "Station empty, waiting for item",
+  stationPresent: "Item present, waiting for capture checks",
+  difference: "Difference from empty:",
+  threshold: "threshold",
+  missedItems: "Items passed without inspection (session only, not recorded):",
+  missedWarning: "Set missed items aside for inspection.",
   title: "Scan",
   chooseBatch: "Choose a batch",
   noBatches: "No batch is open for scanning. Ask the owner to create one.",
@@ -86,6 +95,15 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  stationMode: "स्टेशन ऑटो मोड",
+  setEmpty: "खाली स्टेशन सेट करें",
+  resetEmpty: "खाली स्टेशन फिर से सेट करें",
+  stationEmpty: "स्टेशन खाली है, सामान की प्रतीक्षा है",
+  stationPresent: "सामान मौजूद है, कैमरे की जाँच पूरी होने की प्रतीक्षा है",
+  difference: "खाली स्टेशन से अंतर:",
+  threshold: "सीमा",
+  missedItems: "बिना जाँच गुज़रे सामान (केवल इस सत्र में, रिकॉर्ड नहीं होते):",
+  missedWarning: "छूटे सामान को जाँच के लिए अलग रखें।",
   title: "स्कैन",
   chooseBatch: "बैच चुनें",
   noBatches: "स्कैन के लिए कोई बैच खुला नहीं है। मालिक से बैच बनाने को कहें।",
@@ -161,6 +179,15 @@ const hi: Record<Key, string> = {
 };
 
 const kn: Record<Key, string> = {
+  stationMode: "ಸ್ಟೇಷನ್ ಸ್ವಯಂಚಾಲಿತ ಮೋಡ್",
+  setEmpty: "ಖಾಲಿ ಸ್ಟೇಷನ್ ಹೊಂದಿಸಿ",
+  resetEmpty: "ಖಾಲಿ ಸ್ಟೇಷನ್ ಮತ್ತೆ ಹೊಂದಿಸಿ",
+  stationEmpty: "ಸ್ಟೇಷನ್ ಖಾಲಿಯಾಗಿದೆ, ವಸ್ತುವಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+  stationPresent: "ವಸ್ತು ಇದೆ, ಕ್ಯಾಮೆರಾ ತಪಾಸಣೆಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+  difference: "ಖಾಲಿ ಸ್ಟೇಷನ್‌ನಿಂದ ವ್ಯತ್ಯಾಸ:",
+  threshold: "ಮಿತಿ",
+  missedItems: "ತಪಾಸಣೆ ಇಲ್ಲದೆ ಹಾದುಹೋದ ವಸ್ತುಗಳು (ಈ ಅವಧಿಗೆ ಮಾತ್ರ, ದಾಖಲಾಗುವುದಿಲ್ಲ):",
+  missedWarning: "ತಪ್ಪಿಹೋದ ವಸ್ತುಗಳನ್ನು ತಪಾಸಣೆಗಾಗಿ ಪ್ರತ್ಯೇಕಿಸಿ.",
   title: "ಸ್ಕ್ಯಾನ್",
   chooseBatch: "ಬ್ಯಾಚ್ ಆಯ್ಕೆಮಾಡಿ",
   noBatches: "ಸ್ಕ್ಯಾನ್‌ಗೆ ಯಾವುದೇ ಬ್ಯಾಚ್ ತೆರೆದಿಲ್ಲ. ಮಾಲೀಕರಿಗೆ ಬ್ಯಾಚ್ ರಚಿಸಲು ಹೇಳಿ.",
