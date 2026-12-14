@@ -3,7 +3,7 @@
 // Live camera -> checks every 150 ms with the product's own gate limits -> when every check has
 // held for STEADY_MS, two full-resolution frames are captured automatically (busy lock: one item
 // at a time) -> POST /scans -> verdict. FAIL / UNSURE wait for the operator's decision; scanning
-// resumes only when a NEW item is placed (the scene changes), so one item is never scanned twice.
+// resumes when the operator selects Next item.
 // Second-opinion mode asks for the operator's own call before the capture.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
@@ -12,7 +12,7 @@ import type { Batch } from "../lib/types";
 import { DemoBanner, useFactory, useSignOut } from "../shared/Layout";
 import { errorText, useAsync } from "../shared/ui";
 import { newIdemKey, opApi, type PendingScan, type ScanResponse } from "./api";
-import { analyse, CHECK_ORDER, frameDiff, NEW_ITEM_DIFF, Steadiness, type Analysis, type CaptureSettings, type Pixels } from "./checks";
+import { analyse, CHECK_ORDER, Steadiness, type Analysis, type CaptureSettings, type Pixels } from "./checks";
 import { DecisionPanel, defectTypesFor, VerdictBanner } from "./Decision";
 import { LANGS, serverKey, useLang, type Key, type Lang } from "./i18n";
 import { useVoice } from "./voice";
@@ -153,7 +153,7 @@ function fullFrame(video: HTMLVideoElement): Promise<Blob | null> {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-type Phase = "live" | "sending" | "wait_new_item";
+type Phase = "live" | "sending" | "wait_new_item" | "camera_error";
 
 const VERDICT_KEY: Record<string, Key> = { pass: "verdict_pass", fail: "verdict_fail", unsure: "verdict_unsure" };
 
@@ -177,7 +177,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [camera, setCamera] = useState<"starting" | "on" | "blocked">("starting");
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [phase, setPhase] = useState<Phase>("live");
+  const [phase, setPhase] = useState<Phase>(initialPending.length ? "wait_new_item" : "live");
   const [last, setLast] = useState<ScanResponse | null>(null);
   const [queue, setQueue] = useState<(ScanResponse & { serial_id: string })[]>(
     initialPending.filter((p): p is PendingScan & { serial_id: string } => !!p.serial_id));
@@ -188,7 +188,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
 
   const metrics = useRef<Analysis["metrics"]>({});
   const prev = useRef<Pixels | null>(null);
-  const captured = useRef<Pixels | null>(null);
+  const latched = useRef(initialPending.length > 0);
   const steady = useRef(new Steadiness(STEADY_MS));
   const state = useRef({ phase, queue: queue.length, secondOpinion, guess });
   state.current = { phase, queue: queue.length, secondOpinion, guess };
@@ -224,14 +224,11 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
       setLast(r);
       setGuess(null);
       say?.(spokenKey(r));
-      if (r.verdict === "rejected_frame") {
-        steady.current.reset();
-        setPhase("live"); // fix what the message says; the capture fires again by itself
-      } else {
-        if (r.serial_id && r.verdict !== "pass") setQueue((q) => [...q, r as ScanResponse & { serial_id: string }]);
-        if (r.verdict === "pass") onRecorded();
-        setPhase("wait_new_item");
+      if (r.serial_id && r.verdict !== "pass" && r.verdict !== "rejected_frame") {
+        setQueue((q) => [...q, r as ScanResponse & { serial_id: string }]);
       }
+      if (r.verdict === "pass") onRecorded();
+      setPhase("wait_new_item");
     } catch (e) {
       retryForm.current = form; // same idem_key on retry: never a second record
       setSendError(e);
@@ -242,7 +239,9 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
   // C-068: a photo FILE goes to the same POST /scans (same gate, crop, model, thresholds);
   // the server marks its record "source=file". Shown only when the server allows it.
   const upload = useCallback(async (file: File | undefined) => {
-    if (!file || state.current.queue > 0 || state.current.phase === "sending") return;
+    if (!file || latched.current || state.current.queue > 0) return;
+    latched.current = true;
+    setPhase("sending");
     let width = 1, height = 1;
     try {
       const bmp = await createImageBitmap(file);
@@ -259,21 +258,25 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
     form.append("capture_source", "file_upload");
     if (state.current.secondOpinion && state.current.guess) form.append("operator_guess", state.current.guess);
     await post(form);
-    setPhase("live"); // no camera scene to wait for: ready for the next file
   }, [batch.batch_id, post]);
 
   const capture = useCallback(async () => {
     const video = videoRef.current;
-    if (!video || state.current.phase !== "live") return;
+    if (!video || latched.current || state.current.queue > 0) return;
+    latched.current = true;
     setPhase("sending");
-    captured.current = prev.current;
     const blobs: Blob[] = [];
-    for (let i = 0; i < FRAMES; i++) {
-      const b = await fullFrame(video);
-      if (b) blobs.push(b);
-      if (i < FRAMES - 1) await wait(FRAME_GAP_MS);
+    try {
+      for (let i = 0; i < FRAMES; i++) {
+        const b = await fullFrame(video);
+        if (b) blobs.push(b);
+        if (i < FRAMES - 1) await wait(FRAME_GAP_MS);
+      }
+    } catch {
+      setPhase("camera_error");
+      return;
     }
-    if (!blobs.length) { setPhase("live"); return; }
+    if (!blobs.length) { setPhase("camera_error"); return; }
     const track = (video.srcObject as MediaStream | null)?.getVideoTracks()[0];
     const form = new FormData();
     blobs.forEach((b, i) => form.append("frames", b, `frame-${i}.jpg`));
@@ -296,29 +299,33 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
       const px = grab(video, canvas, ANALYSIS_WIDTH);
       if (!px) return;
       const s = state.current;
-      if (s.phase === "wait_new_item") {
-        if (s.queue === 0 && captured.current && frameDiff(px, captured.current, settings.roi) > NEW_ITEM_DIFF) {
-          captured.current = null;
-          steady.current.reset();
-          setPhase("live");
-        }
-      } else if (s.phase === "live") {
+      if (s.phase === "live" && !latched.current) {
         const a = analyse(px, settings, prev.current);
         metrics.current = a.metrics;
         setAnalysis(a);
         const ready = steady.current.update(a.ok, performance.now());
         const blocked = s.queue > 0 || (s.secondOpinion && !s.guess);
-        // with photo uploads on (demo set-up), never capture automatically: "Capture now" still works
-        if (ready && !blocked && !settings.allow_file_scans) void capture();
+        if (ready && !blocked) void capture();
       }
       prev.current = px;
     }, CHECK_MS);
     return () => clearInterval(timer);
   }, [camera, settings, capture]);
 
+  function rearm() {
+    steady.current.reset();
+    prev.current = null;
+    latched.current = false;
+    setLast(null);
+    setAnalysis(null);
+    setPhase("live");
+  }
+
   const current = queue[0];
   const status = phase === "sending" ? t("sending")
-    : phase === "wait_new_item" ? t("removeItem")
+    : phase === "camera_error" ? t("frameError")
+    : retryForm.current ? t("tryAgain")
+    : phase === "wait_new_item" ? t("capturedNext")
     : analysis?.ok ? t("holdStill") : t("ready");
 
   return (
@@ -352,13 +359,16 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
             <input type="checkbox" checked={secondOpinion} onChange={(e) => { setSecondOpinion(e.target.checked); setGuess(null); }} />
             {t("secondOpinion")}
           </label>
-          <button type="button" className="secondary" disabled={camera !== "on" || phase !== "live" || queue.length > 0
+          <button type="button" className="secondary" disabled={camera !== "on" || latched.current || phase !== "live" || queue.length > 0
                   || (secondOpinion && !guess)} onClick={() => void capture()}>{t("captureNow")}</button>
+          {(phase === "wait_new_item" || phase === "camera_error") && !current && (
+            <button type="button" className="primary" onClick={rearm}>{t("nextItem")}</button>
+          )}
           {settings.allow_file_scans && (
             <label className="inline upload">
               {t("uploadPhoto")}{" "}
               <input type="file" accept="image/jpeg,image/png" aria-label={t("uploadPhoto")}
-                     disabled={phase === "sending" || queue.length > 0 || (secondOpinion && !guess)}
+                     disabled={latched.current || queue.length > 0 || (secondOpinion && !guess)}
                      onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void upload(f); }} />
             </label>
           )}
@@ -385,7 +395,7 @@ export function Scanner({ batch, settings, t, lang, initialPending, onRecorded, 
         <>
           {queue.length > 1 && <p className="note">{t("pending")}: {queue.length}</p>}
           <DecisionPanel key={current.serial_id} scan={current} t={t} lang={lang} defectTypes={defectTypes}
-                         onDone={() => { setQueue((q) => q.slice(1)); onRecorded(); }} />
+                         onDone={() => { setQueue((q) => q.slice(1)); if (queue.length === 1) rearm(); onRecorded(); }} />
         </>
       ) : last ? <VerdictBanner scan={last} t={t} lang={lang} /> : null}
     </div>

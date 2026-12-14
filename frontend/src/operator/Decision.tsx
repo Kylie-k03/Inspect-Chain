@@ -155,6 +155,7 @@ export function DecisionPanel({ scan, t, lang, onDone, defectTypes = DEFECT_TYPE
           )}
         </>
       )}
+      <button type="button" className="secondary" disabled>{t("nextItem")}</button>
       {error ? (
         <p className="error" role="alert">
           {error instanceof ApiError && error.status === 0 ? t("tryAgain") + ": " : ""}{errorText(error)}

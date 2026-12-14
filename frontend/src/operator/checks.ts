@@ -51,7 +51,6 @@ export interface Analysis {
 }
 
 export const STEADY_DIFF = 3.0; // mean gray-level change between two checks
-export const NEW_ITEM_DIFF = 12.0; // the scene changed enough: a new item is on the rig
 
 type Box = [number, number, number, number];
 
@@ -156,7 +155,7 @@ function glarePct(rgb: Uint8ClampedArray, cfg: CaptureConfig): number {
   return n ? (100 * hit) / n : 0;
 }
 
-/** Mean absolute gray difference over the ROI, sampled (for "steady" and "new item"). */
+/** Mean absolute gray difference over the ROI, sampled for the steady check. */
 export function frameDiff(a: Pixels, b: Pixels, roi: RoiBox | null): number {
   if (a.width !== b.width || a.height !== b.height) return Infinity;
   const [bx, by, bw, bh] = roiBox(a, roi);

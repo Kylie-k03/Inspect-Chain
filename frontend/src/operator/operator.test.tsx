@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { setSession } from "../lib/session";
 import { BATCH, mockApi } from "../test/mockApi";
 import type { ScanResponse } from "./api";
+import { opApi } from "./api";
 import { analyse, Steadiness, type CaptureSettings, type Pixels } from "./checks";
 import { DecisionPanel, defectTypesFor } from "./Decision";
 import { TEXT, serverMessage, type Key } from "./i18n";
@@ -204,6 +205,58 @@ describe("decisions", () => {
 });
 
 describe("scanner", () => {
+  it("captures once after 600 ms with upload enabled and re-arms only on Next item", async () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    vi.spyOn(performance, "now").mockImplementation(() => Date.now() - start);
+    let frame = scene();
+    const track = { label: "Test camera", stop: vi.fn() };
+    const stream = { getVideoTracks: () => [track], getTracks: () => [track] };
+    const oldDevices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: async () => stream } });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(), getImageData: () => frame,
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(cb => cb(new Blob(["frame"])));
+    const scan = vi.spyOn(opApi, "scan").mockResolvedValue(FAIL);
+    const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+    try {
+      loginAsOperator();
+      mockApi({ "POST /scans/B-001-0001/decision": { record_hash: "c".repeat(64), rule_result: null } });
+      const view = render(<Scanner batch={BATCH as never} settings={{ ...SETTINGS, allow_file_scans: true }}
+        t={t} lang="en" initialPending={[]} onRecorded={() => undefined} />);
+      const video = view.container.querySelector("video")!;
+      Object.defineProperties(video, { videoWidth: { value: 960 }, videoHeight: { value: 720 } });
+      await tick(0);
+      // At 150 ms there is no previous frame. The first steady pair is at 300 ms.
+      await tick(899);
+      expect(HTMLCanvasElement.prototype.toBlob).not.toHaveBeenCalled();
+      await tick(1);
+      expect(HTMLCanvasElement.prototype.toBlob).toHaveBeenCalledTimes(1);
+      await tick(120);
+      expect(scan).toHaveBeenCalledTimes(1);
+      const form = scan.mock.calls[0][0];
+      expect(form.get("capture_source")).toBe("live_camera");
+      expect(JSON.parse(String(form.get("camera"))).label).toBe("source=live Test camera");
+      expect((screen.getByRole("button", { name: "Next item" }) as HTMLButtonElement).disabled).toBe(true);
+      await tick(1500);
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stain" })); });
+      frame = scene({ brightness: 0.8 });
+      await tick(1500);
+      expect(scan).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole("button", { name: "Next item" }));
+      await tick(1200);
+      expect(scan).toHaveBeenCalledTimes(2);
+      view.unmount();
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+      if (oldDevices) Object.defineProperty(navigator, "mediaDevices", oldDevices);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+    }
+  });
+
   it("explains a missing camera and still shows waiting decisions", async () => {
     loginAsOperator();
     mockApi({});
