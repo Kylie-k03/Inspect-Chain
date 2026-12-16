@@ -17,6 +17,20 @@
 .camera-box { position: relative; background: #000; border-radius: 10px; overflow: hidden; min-height: 120px; }
 .camera-box video { display: block; width: 100%; max-height: 60vh; object-fit: contain; }
 .camera-box .error { color: #fff; padding: 16px; }
+.belt-band {
+  position: absolute; inset: 0 auto 0 50%; transform: translateX(-50%);
+  box-sizing: border-box; border-inline: 3px solid #39edff; background: #00d8ff30;
+  box-shadow: 0 0 0 1px #052f39; pointer-events: none;
+}
+.belt-sort {
+  position: absolute; bottom: 8px; left: 8px; right: 8px; padding: 8px 12px;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  background: #10151bed; color: white; border-radius: 8px;
+}
+.belt-sort strong { border-radius: 6px; padding: 5px 9px; }
+.sort-pass { background: #abefc6; color: #054628; }
+.sort-fail { background: #ffc6c6; color: #811b21; }
+.sort-unsure, .sort-rejected_frame { background: #ffdf97; color: #582f00; }
 .overlay { position: absolute; inset: auto 0 0 0; margin: 0; padding: 8px; color: #fff; background: rgb(0 0 0 / 50%); }
 .guidance { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .status-line { font-size: 1.2rem; font-weight: 700; margin: 0 0 8px; }

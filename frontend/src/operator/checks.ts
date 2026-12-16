@@ -52,6 +52,11 @@ export interface Analysis {
 
 export const STEADY_DIFF = 3.0; // mean gray-level change between two checks
 export const STATION_PRESENT_DIFF = 10; // whole-frame gray levels (0–255); independent of product limits
+export const BELT_TRIGGER_DIFF = 10;
+export const STRIP_PERCENT = 12;
+export const TRIGGER_STRIP: RoiBox = {
+  x: (100 - STRIP_PERCENT) / 2, y: 0, w: STRIP_PERCENT, h: 100, ref_width: 100, ref_height: 100,
+};
 const STATION_EMPTY_MS = 300;
 
 /** Track a physical visit even while a previous scan request is in flight. */
@@ -60,7 +65,7 @@ export class StationVisit {
   captured = false;
   private emptySince: number | null = null;
 
-  constructor(readonly reference: Pixels) {}
+  constructor(readonly reference: Pixels, readonly threshold = STATION_PRESENT_DIFF) {}
 
   resetVisit() {
     this.present = false;
@@ -69,7 +74,7 @@ export class StationVisit {
   }
 
   observe(difference: number, now: number) {
-    if (difference > STATION_PRESENT_DIFF) {
+    if (difference > this.threshold) {
       this.present = true;
       this.emptySince = null;
     } else if (this.present) {
@@ -202,7 +207,7 @@ export function frameDiff(a: Pixels, b: Pixels, roi: RoiBox | null): number {
   return n ? s / n : 0;
 }
 
-export function analyse(px: Pixels, settings: CaptureSettings, prev?: Pixels | null): Analysis {
+export function analyse(px: Pixels, settings: CaptureSettings, prev?: Pixels | null, mode: "steady" | "moving" = "steady"): Analysis {
   const cfg = settings.config;
   const checks: Analysis["checks"] = {};
   const problems: Key[] = [];
@@ -239,6 +244,7 @@ export function analyse(px: Pixels, settings: CaptureSettings, prev?: Pixels | n
   checks.glare = metrics.glare_pct <= cfg.glare_lock_pct;
   if (!checks.glare) problems.push("msg_glare");
 
+  if (mode === "moving") return { ok: Object.values(checks).every(Boolean), checks, problems, metrics };
   if (prev) {
     metrics.diff = frameDiff(px, prev, settings.roi);
     checks.steady = metrics.diff <= STEADY_DIFF;

@@ -79,6 +79,16 @@ If using a custom backend `PORT`, set it in both windows. Open `https://<laptop-
 
 Station mode starts off. Turning it off returns to the decision-and-**Next item** workflow. Station camera scans use the existing live source label and scan pipeline.
 
+## Conveyor mode demo
+
+1. Fix the camera close to the belt with the entire cup visible. Use bright, even, diffuse light and avoid shine on the rim. Move cups across the screen from left to right or right to left. Aim for **1–2 seconds** to cross the view. Browser camera controls cannot reliably force a fast shutter, so fast belts can cause motion blur.
+2. Select **Conveyor mode** on the operator screen. The mode starts off. Clear the belt and tap **Set empty belt**. The cyan band covers the middle 12% of the image. Check that the difference from empty stays below 10 when clear and rises above 10 with a cup in the band. Use **Reset empty belt** after moving the camera or changing the light.
+3. Move one cup through the band at a time. Keep hands outside the band. Leave about half a second of clear belt between cups so the preview can observe 300 ms of continuous empty time. The shutter re-arms automatically. No pause or **Next item** tap is required.
+4. On entry the browser samples four frames over about 240 ms. It compares sharpness among frames showing a crossing and checks the sharpest one without waiting for steadiness. It sends one full-resolution live image to the existing scan route when the checks pass. Only one scan request runs at a time.
+5. Watch **Simulated sorting** on the preview. Green PASS goes to packing, red FAIL to the reject bin and amber UNSURE to the review bin. These are on-screen directions only. The **Review bin** list holds both FAIL and UNSURE decisions. Scanning continues while they wait. Resolve all decisions before completing the batch.
+
+**Without inspection** means the browser could not submit a suitable frame, the server rejected the frame, or a detected cup crossed and left while another request was busy. Set that cup aside and inspect it again. The on-screen missed count is session-only and creates no inspection record. A crossing too short or too faint to trigger the band can go undetected. If the network request fails, use **Try again** for the same scan.
+
 ## Troubleshooting
 
 | Symptom | Check |

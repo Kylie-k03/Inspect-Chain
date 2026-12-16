@@ -352,6 +352,111 @@ describe("scanner", () => {
       expect(scan).toHaveBeenCalledTimes(3);
     }));
 
+  function startBelt(show: (px: Pixels) => void) {
+    const empty = scene({ brightness: 0.5 });
+    show(empty);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Conveyor mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set empty belt" }));
+    return empty;
+  }
+
+  it("triggers only inside the band, sends the sharpest moving snapshot and queues decisions without Next item", () =>
+    withCamera(async ({ tick, show, scan }) => {
+      const empty = startBelt(show);
+      const outside = scene({ brightness: 0.5 });
+      for (let y = 0; y < outside.height; y++) {
+        outside.data.fill(255, y * outside.width * 4, (y * outside.width + 100) * 4);
+      }
+      show(outside);
+      await tick(600);
+      expect(scan).not.toHaveBeenCalled();
+      scan.mockResolvedValueOnce(FAIL).mockResolvedValueOnce(UNSURE);
+      show(scene({ flat: true }));
+      await tick(200);
+      const sharp = scene();
+      show(sharp);
+      await tick(60);
+      show(scene({ flat: true }));
+      await tick(140);
+      expect(scan).toHaveBeenCalledTimes(1);
+      const form = scan.mock.calls[0][0];
+      expect(form.getAll("frames")).toHaveLength(1);
+      expect(form.get("capture_source")).toBe("live_camera");
+      expect(JSON.parse(String(form.get("camera"))).label).toBe("source=live Test camera");
+      const metrics = JSON.parse(String(form.get("client_checks")));
+      expect(metrics.sharpness).toBe(analyse(sharp, SETTINGS, sharp).metrics.sharpness);
+      expect(metrics.steady_ms).toBeUndefined();
+      expect(screen.getByText("FAIL · To reject bin")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Next item" })).toBeNull();
+      show(scene());
+      await tick(1100);
+      show(empty);
+      await tick(300);
+      show(scene());
+      await tick(900);
+      expect(scan).toHaveBeenCalledTimes(1);
+      show(empty);
+      await tick(450);
+      show(scene());
+      await tick(450);
+      expect(scan).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("UNSURE · To review bin")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Review bin (2)" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Next item" })).toBeNull();
+    }));
+
+  it("counts a client miss and a server rejection once each, clearing the previous packing result", () =>
+    withCamera(async ({ tick, show, scan }) => {
+      const empty = startBelt(show);
+      scan.mockResolvedValueOnce({ ...FAIL, verdict: "pass", next: "none" })
+        .mockResolvedValueOnce({ ...FAIL, verdict: "rejected_frame", serial_id: null, next: "none", score: null });
+      show(scene());
+      await tick(600);
+      expect(screen.getByText("PASS · To packing")).toBeTruthy();
+      show(empty);
+      await tick(450);
+      show(scene({ flat: true }));
+      await tick(1200);
+      expect(scan).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Without inspection")).toBeTruthy();
+      expect(screen.queryByText("PASS · To packing")).toBeNull();
+      expect(screen.getByText(/not recorded\): 1/)).toBeTruthy();
+      show(empty);
+      await tick(450);
+      show(scene());
+      await tick(1200);
+      show(empty);
+      await tick(600);
+      expect(scan).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(/not recorded\): 2/)).toBeTruthy();
+      expect(screen.getByText("Without inspection")).toBeTruthy();
+      expect(screen.queryByText("PASS")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Next item" })).toBeNull();
+    }));
+
+  it("serializes belt requests and keeps a newer missed crossing visible after a late PASS", () =>
+    withCamera(async ({ tick, show, scan }) => {
+      const empty = startBelt(show);
+      let finish!: (result: ScanResponse) => void;
+      scan.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+      show(scene());
+      await tick(600);
+      show(empty);
+      await tick(600);
+      show(scene());
+      await tick(600);
+      show(empty);
+      await tick(600);
+      expect(scan).toHaveBeenCalledTimes(1);
+      await act(async () => { finish({ ...FAIL, verdict: "pass", next: "none" }); });
+      expect(screen.getByText("Without inspection")).toBeTruthy();
+      expect(screen.getByText(/not recorded\): 1/)).toBeTruthy();
+      expect(screen.queryByText("PASS · To packing")).toBeNull();
+      show(scene());
+      await tick(600);
+      expect(scan).toHaveBeenCalledTimes(2);
+    }));
+
   it("explains a missing camera and still shows waiting decisions", async () => {
     loginAsOperator();
     mockApi({});

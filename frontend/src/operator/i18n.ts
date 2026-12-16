@@ -10,6 +10,17 @@ export const LANGS: { id: Lang; label: string }[] = [
 ];
 
 const en = {
+  conveyor: "Conveyor mode",
+  setBelt: "Set empty belt",
+  resetBelt: "Reset empty belt",
+  beltReady: "Belt ready, waiting for item",
+  beltOccupied: "Waiting for the band to clear",
+  simulated: "Simulated sorting",
+  packing: "PASS · To packing",
+  rejectBin: "FAIL · To reject bin",
+  toReview: "UNSURE · To review bin",
+  uninspected: "Without inspection",
+  reviewBin: "Review bin",
   stationMode: "Station auto mode",
   setEmpty: "Set empty station",
   resetEmpty: "Reset empty station",
@@ -95,6 +106,17 @@ const en = {
 export type Key = keyof typeof en;
 
 const hi: Record<Key, string> = {
+  conveyor: "कन्वेयर मोड",
+  setBelt: "खाली बेल्ट सेट करें",
+  resetBelt: "खाली बेल्ट फिर सेट करें",
+  beltReady: "बेल्ट तैयार है, सामान की प्रतीक्षा है",
+  beltOccupied: "पट्टी खाली होने की प्रतीक्षा है",
+  simulated: "छँटाई का सिमुलेशन",
+  packing: "PASS · पैकिंग के लिए",
+  rejectBin: "FAIL · अस्वीकृत सामान के डिब्बे में",
+  toReview: "UNSURE · समीक्षा के डिब्बे में",
+  uninspected: "जाँच नहीं हुई",
+  reviewBin: "समीक्षा का डिब्बा",
   stationMode: "स्टेशन ऑटो मोड",
   setEmpty: "खाली स्टेशन सेट करें",
   resetEmpty: "खाली स्टेशन फिर से सेट करें",
@@ -179,6 +201,17 @@ const hi: Record<Key, string> = {
 };
 
 const kn: Record<Key, string> = {
+  conveyor: "ಕನ್ವೇಯರ್ ಮೋಡ್",
+  setBelt: "ಖಾಲಿ ಬೆಲ್ಟ್ ಹೊಂದಿಸಿ",
+  resetBelt: "ಖಾಲಿ ಬೆಲ್ಟ್ ಮತ್ತೆ ಹೊಂದಿಸಿ",
+  beltReady: "ಬೆಲ್ಟ್ ಸಿದ್ಧವಾಗಿದೆ, ವಸ್ತುವಿಗಾಗಿ ಕಾಯಲಾಗುತ್ತಿದೆ",
+  beltOccupied: "ಪಟ್ಟಿ ಖಾಲಿಯಾಗಲು ಕಾಯಲಾಗುತ್ತಿದೆ",
+  simulated: "ವಿಂಗಡಣೆಯ ಅನುಕರಣೆ",
+  packing: "PASS · ಪ್ಯಾಕಿಂಗ್‌ಗೆ",
+  rejectBin: "FAIL · ತಿರಸ್ಕೃತ ವಸ್ತುಗಳ ಬುಟ್ಟಿಗೆ",
+  toReview: "UNSURE · ಪರಿಶೀಲನೆಯ ಬುಟ್ಟಿಗೆ",
+  uninspected: "ತಪಾಸಣೆ ನಡೆದಿಲ್ಲ",
+  reviewBin: "ಪರಿಶೀಲನೆಯ ಬುಟ್ಟಿ",
   stationMode: "ಸ್ಟೇಷನ್ ಸ್ವಯಂಚಾಲಿತ ಮೋಡ್",
   setEmpty: "ಖಾಲಿ ಸ್ಟೇಷನ್ ಹೊಂದಿಸಿ",
   resetEmpty: "ಖಾಲಿ ಸ್ಟೇಷನ್ ಮತ್ತೆ ಹೊಂದಿಸಿ",
