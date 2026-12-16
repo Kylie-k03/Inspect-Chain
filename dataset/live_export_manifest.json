@@ -1,0 +1,618 @@
+[
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0001",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "5240d9a6254c415ebc4874aacd50cd14bb254135188d02b35d4f37e0e769463d",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 281042
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0002",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "599320d05866e62dd4d11d16449c1d8fbf0102a6c6cca0024c2ce7f61ddebaf1",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 411410
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0003",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "f9dedda5b442bdb8bd6c2c35c571efc883d0afbda7097c69a57599ef996c73ef",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 428506
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0004",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "4d70b4b361693c116afbe4d88be9097044e122f8923d7da3cf2cccf2b1b89f11",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 429142
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0005",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "7934f953fbf76dde48f31200f28297edb14a372d755f6a6c13ed442616b1f95b",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 414466
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0006",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "9e54d1102199f86f90315f9e5de7e329903d4e33a21389a941d1fe204d19d497",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 405334
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0007",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "be112bb5642464635a6046a6834d993fe533ae9aa410cfb4abdb99f025b3aa3b",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 451696
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0008",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "df5653adbf935e9e318b2e9c5b7721203d9c7d9a09694f2fa5c6fcde65121f78",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 452847
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0009",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "a99a9414e82319f3df37e817a866743965c4963369bb0984c7edacc0b9065f0b",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 444802
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0010",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "39b652fda0ebe9def1cdeab67147a8db5ff1a836ca368c8b462aa1859c863a44",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 411281
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0011",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "52dab246a308ba43024be89d1d29dd3a1e48793198ac0ecdc60004af40379940",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 448979
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0012",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "7e7cec95b5d0b7e4cdb52d986b02e212242f8eceae306a6b1db5864d47bf7490",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 491506
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0013",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "094d068563e5e754f9e438845d13e8ed01b78a461f13c6e90aff0a379a4827d3",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 470971
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0014",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "a2da40cb045c688d37414ee2f335e75ee09fb505d625d5e69208e753a2cd4a62",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 466202
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0015",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "bd844db9f44bf74ec24da21a732c8149309d3130675b71cacb01290164771f0a",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 473047
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0016",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "e0c43ff27702344c4d7e57b697e86364e8e486c4e88d8180e1bd623451c21812",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 632211
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0017",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "e0b4dc67c60efb92a2101303c514b6af2953b28ecba9e2fb17e9e798f21f7f4a",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 472664
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0018",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "99155bfe07bbcce9d47b0cdb8dee51f9367d1ade8185047a36b752ce8ea0041e",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 457925
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0019",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "062242bdad464c561dc406d27ffdf395d6a8a5e31e7d6b243247b7065136239d",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 481352
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0020",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "0179ab7357ca5450adabc337e533bd41c6668946ab5283bee19c081cf4739b3d",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 479194
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0021",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "179fe3730d977dbc02b0f7ca8decf866f200647267212e2140780cb81bf9ac02",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 483034
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0022",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "757db659f29b41113fdf890d0f62c77af33e53248e09e2c78b362970d78cec42",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 471909
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0023",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "704fae73e019d808c09fbfbd80d0a015e2eb8a6392f3fef6863c53a16d5c61bd",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 471845
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0024",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "a26cb70a87ad80e21741045f22c17affc953a0cc157fcd5d6603d7b3447f7d8f",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 485147
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0025",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "e2a87525d6cc774691b36d7c81aca160b76084e4294f9a35c458948e645fbb0f",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 615954
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0026",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "ac15ed96b2205ccf4fecc1561193ca2be526a247cc8097b586540f2126b066a2",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 564011
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0027",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "6c723a809a2db54eb7da0db79f6dc9901399935347d1c2a690f0af501e7d7de9",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 597837
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0028",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "6ac08a1b8c49d384dc5e331b81896535ac60b816077e7dd76df73677b94c6df6",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 470337
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0029",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "ab234acb4f21d54a0c89498110ab3ae552eb7d6e3331936328392d8b87179857",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 493071
+  },
+  {
+    "folder": "live_setup_good",
+    "serial": "B-006-0030",
+    "lot_code": "LIVE-SETUP-GOOD",
+    "sha256": "2be90b74e06d20ddd23326ff3c6f667abc98defed1b73f83ce07fedf6f206477",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 607979
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0001",
+    "lot_code": "live-calib-good",
+    "sha256": "46cc7494966576f1e4f7668e7f4660257de895012067d30914c449b75db66c1c",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 488364
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0002",
+    "lot_code": "live-calib-good",
+    "sha256": "e8717c14e27d8b69f0ca5cb4a9ca0a667f6f4da85e46a33c6bd64dd7dd347a12",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 491276
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0003",
+    "lot_code": "live-calib-good",
+    "sha256": "879cdf9de4ea04a987b0fbc9d4df853f2d040e192ce4b899bbe757351216003a",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 492027
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0004",
+    "lot_code": "live-calib-good",
+    "sha256": "1154c6ccfdaa67bd3b5e3ebf926b2c8362ea00e9192d97dd3fef86fcfcb26baa",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 499851
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0005",
+    "lot_code": "live-calib-good",
+    "sha256": "956d750d93641d5f07668c9b7e23963b1e30c45b6fbb2b54a7dde3ac0c2f0e7b",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 473159
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0006",
+    "lot_code": "live-calib-good",
+    "sha256": "fbb9601994473668931bd5c0207ea1c762c0baadf7b4db9c7a2d6e808f4145be",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 589106
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0007",
+    "lot_code": "live-calib-good",
+    "sha256": "ca9b53c3263e7eaf9eeef6fbea90481c3dfcef682f208cea021484d43417ebcf",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 616813
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0008",
+    "lot_code": "live-calib-good",
+    "sha256": "86a183739ed5701ff061d302211c33c3186b52d737919fb0088d1d499082098a",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 559927
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0009",
+    "lot_code": "live-calib-good",
+    "sha256": "1cbc0bfca53ad1a24dc599df8e72daa4886944c67829e8dae0c91d1802127ea7",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 586816
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0010",
+    "lot_code": "live-calib-good",
+    "sha256": "a353a490149815086f3d6d32ad6605dc1a30824e6d70718123828049f5fdfb16",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 586123
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0011",
+    "lot_code": "live-calib-good",
+    "sha256": "40215738966661881e9c5f4d2c9c35472d3292d984c443046f081e3b802902ce",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 472720
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0012",
+    "lot_code": "live-calib-good",
+    "sha256": "d5980b0eb05c41fdd9cabcdccb5c2b07a95749e9e526fa5b4295b503ddf469a5",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 468759
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0013",
+    "lot_code": "live-calib-good",
+    "sha256": "bb08ed7432937ed56e4750e05a6731e3d5604221bf37833d97b5dda78e7ab242",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 476448
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0014",
+    "lot_code": "live-calib-good",
+    "sha256": "f3acf147c93503817ea71b2dfc6447558199b55681fd2ad174c7f0e44b9c2f09",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 473954
+  },
+  {
+    "folder": "live_calib_good",
+    "serial": "B-007-0015",
+    "lot_code": "live-calib-good",
+    "sha256": "a86ce0ad063726c3e3bb54f283893d90562a1d227fb57d503c14f7308166503e",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 469176
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0001",
+    "lot_code": "live-calib-defect",
+    "sha256": "b437d48923cede222ff93a9fe5d71f491ebc7090fc080e964a1fc3ce0706ca38",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 695898
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0002",
+    "lot_code": "live-calib-defect",
+    "sha256": "cb5afc5476795d9d5e1323d974a7de27be71418ac0e074b3837d9f3bf2006852",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 705809
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0003",
+    "lot_code": "live-calib-defect",
+    "sha256": "e6179e2770853d75bcfa6a3453283a13365c4ac12e3a7da9175d9250e4e5cde0",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 753070
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0004",
+    "lot_code": "live-calib-defect",
+    "sha256": "2f624bf899d9d86d555a46dd0bb4ddfdc4c008e111b90ea82926dbc0d75dd2b9",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 609337
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0005",
+    "lot_code": "live-calib-defect",
+    "sha256": "1430ccec5ea468969c479bcaf83eaf3455bcff7acac86b79e92608f3c86e9109",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 513473
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0006",
+    "lot_code": "live-calib-defect",
+    "sha256": "751cf76769c4c31fd48cebab54388ec7c9879989b789e5ebbded151d30b7db54",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 515484
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0007",
+    "lot_code": "live-calib-defect",
+    "sha256": "a1d2c393246b7142cfe1a8bf00517ed9028b7818c162eeb06c29a9cfe68e44eb",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 670425
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0008",
+    "lot_code": "live-calib-defect",
+    "sha256": "3f522e78454b5839881ddad5542770e2bf069a00b0eea4340a4e480c7e639ecc",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 613363
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0009",
+    "lot_code": "live-calib-defect",
+    "sha256": "f4b2f59ca67fcdcfc219ce1f7e24c15a1796bf36b3487710b7b0d81cb7d6d72a",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 674064
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0010",
+    "lot_code": "live-calib-defect",
+    "sha256": "21d0237aa348148a02b2ed272dce9abde8bf719343c550a74ac29ee7484d6fa2",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 586330
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0011",
+    "lot_code": "live-calib-defect",
+    "sha256": "f9d906ab3419c31e18a74cc420361f8abe43feb90205d213a8c330401972a03b",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 516070
+  },
+  {
+    "folder": "live_calib_defect",
+    "serial": "B-008-0012",
+    "lot_code": "live-calib-defect",
+    "sha256": "61983dcf099502dbc8fd831b139c918f7688b2e5ea3d5044cf9fccdf794a2ab9",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 716830
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0001",
+    "lot_code": "live-test-good",
+    "sha256": "9a1eb8a1ce65e8e6af9f87e52f91e03ab21456b0dbc863948f3f6668e6e4625f",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 469764
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0002",
+    "lot_code": "live-test-good",
+    "sha256": "e8e692ed8e02aef8ff7b4c2498d54f1bbb841354071d1fd59e303e09541f5917",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 460559
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0003",
+    "lot_code": "live-test-good",
+    "sha256": "747c000cbace02bd5eb0b2c01d0eef800a1d3a0b726d01ff8ce04231cf93cbc8",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 458256
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0004",
+    "lot_code": "live-test-good",
+    "sha256": "26ee5dbf41b2dff6c1a317b4740a3e4cde8aa38306a32e4fbd056327e805901e",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 459435
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0005",
+    "lot_code": "live-test-good",
+    "sha256": "26941e7fa814642ec6964d33c677fa0014ef60c28b6ee24e0314eaaf757738c5",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 462542
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0006",
+    "lot_code": "live-test-good",
+    "sha256": "b086c526ec523a7f4f0115838e90f4b7d345a86c2721605391cdd2083db2aa94",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 452715
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0007",
+    "lot_code": "live-test-good",
+    "sha256": "148bb9ebcbde983601c0c0bd77966767efbe798907d04eac9155c5d659059b55",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 635576
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0008",
+    "lot_code": "live-test-good",
+    "sha256": "f1094ef2fdc1c57169967fe29aa73bf7d60652c6a7f1366963fb9e4fa02bff32",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 579997
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0009",
+    "lot_code": "live-test-good",
+    "sha256": "9e22af19b699211e4cb4a8bbfecc4fa7f7067f21ba15e676cb81a1586a0c9184",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 472387
+  },
+  {
+    "folder": "live_test_good",
+    "serial": "B-009-0010",
+    "lot_code": "live-test-good",
+    "sha256": "9f3658b65df48ed1a4c3811eac70cdb916d04d5777a107f5ad8bf596146c4482",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 469877
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0001",
+    "lot_code": "live-test-defect",
+    "sha256": "f9f6441418c89756598a33aab445594a43442d6b451a6386539996d212f813cc",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 627913
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0002",
+    "lot_code": "live-test-defect",
+    "sha256": "20884731f45da861160ecbb565b85834514b40886179ecba223433897881cc52",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 616876
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0003",
+    "lot_code": "live-test-defect",
+    "sha256": "ccc2cf96a420df158db7f7dfaa083a2dfd597f3178ceeb40a17707070b14bdaf",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 694498
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0004",
+    "lot_code": "live-test-defect",
+    "sha256": "9b0e6bf7cd935dfc0de3b5b27652d930f40a6a6845bb92a75803d1099a5cca03",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 505524
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0005",
+    "lot_code": "live-test-defect",
+    "sha256": "c7d087698bfa12d426181a48cc8bdacb422c82b57e08cbc005653f344aa025ea",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 515683
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0006",
+    "lot_code": "live-test-defect",
+    "sha256": "6c77cbada72f7430d2bb26ecf659c96c67a43c657b002afbf1a026a0b2b24099",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 660459
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0007",
+    "lot_code": "live-test-defect",
+    "sha256": "0060cbe8745e98d5714c3e2ab7643cbcc07f9387674cf3e110f603791b5a891f",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 663293
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0008",
+    "lot_code": "live-test-defect",
+    "sha256": "ed2b7be8598a9f193374e8500d56bbd3e7fbe2bc01c46b65c615cf8488cabb5c",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 561932
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0009",
+    "lot_code": "live-test-defect",
+    "sha256": "fe35aedc144970543913bb01965728e96795cefe592c805598118675222302a0",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 578619
+  },
+  {
+    "folder": "live_test_defect",
+    "serial": "B-010-0010",
+    "lot_code": "live-test-defect",
+    "sha256": "6464566eec5e6a3107cd951740b92c2411cd026c98227e979ed05c3064901c12",
+    "camera_id": "source=live Back Dual Wide Camera 1080x1920",
+    "size": 639620
+  }
+]
