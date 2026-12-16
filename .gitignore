@@ -13,6 +13,8 @@ venv/
 
 # Runtime data, models, keys, bundles (see Section 20.6 of the blueprint)
 data/*
+# P-03 live-rig work folder (scripts/patchcore_cups.py --set live)
+.work/
 !data/aql_plan.json
 # PatchCore model files (memory bank, per-sample features): rebuild with
 #   python scripts/patchcore_cups.py train --force

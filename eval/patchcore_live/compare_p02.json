@@ -1,0 +1,84 @@
+{
+  "what": "live test frames scored with the P-02 photos model (copy of data/patchcore_cups)",
+  "model_version": "pm-456bc3f7416e",
+  "thresholds": {
+    "B": {
+      "pass": "2.988784",
+      "unsure": "3.402667",
+      "method": "labelled_zero_escape"
+    },
+    "B2": {
+      "pass": "2.700000",
+      "unsure": "3.402667",
+      "method": "labelled_post_hoc_b2"
+    }
+  },
+  "n": {
+    "good": 10,
+    "defect": 10
+  },
+  "not_inspected": [],
+  "bands": {
+    "B": {
+      "good": {
+        "pass": 10,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 2,
+        "unsure": 4,
+        "fail": 4
+      }
+    },
+    "B2": {
+      "good": {
+        "pass": 10,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 0,
+        "unsure": 6,
+        "fail": 4
+      }
+    }
+  },
+  "median_ms": 164.2,
+  "scores": {
+    "good": [
+      2.1779,
+      2.1835,
+      2.2736,
+      2.2817,
+      2.2924,
+      2.4465,
+      2.4537,
+      2.4635,
+      2.4739,
+      2.656
+    ],
+    "defect": [
+      2.8754,
+      2.9725,
+      3.0347,
+      3.0385,
+      3.3148,
+      3.3996,
+      3.4381,
+      3.4875,
+      3.4963,
+      3.5299
+    ]
+  },
+  "peaks": {
+    "defect": {
+      "peak_at_crop_edge": 0,
+      "of": 10
+    },
+    "good": {
+      "peak_at_crop_edge": 5,
+      "of": 10
+    }
+  }
+}

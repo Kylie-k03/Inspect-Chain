@@ -1,0 +1,7 @@
+{
+  "rule": "exact sha256 duplicates within or across the five live sets are excluded; checked against dataset/live_export_manifest.json before any scoring",
+  "decided_at": "2026-12-16T16:37:00Z",
+  "scored_before_decision": false,
+  "duplicates_found": 0,
+  "excluded": []
+}

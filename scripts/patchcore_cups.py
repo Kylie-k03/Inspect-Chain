@@ -16,6 +16,12 @@ Uses the app's own vision service (quality gate, item crop, PatchCore, store) in
 folder, data/patchcore_cups/ (gitignored; rebuild with `train`). Every folder keeps one role:
   setup_good -> memory bank;  calib_* -> thresholds;  test_* -> final numbers, scored once.
 Outputs go to eval/patchcore/. The dataset folder is only read, never written.
+
+--set live (before the command, e.g. `patchcore_cups.py --set live train`): the same steps and
+settings for the live-rig product "Paper cup (live rig)": dataset/live_<split>, eval/patchcore_live/,
+.work/patchcore_live/, ROI = the whole live frame. `compare` scores the live test frames with the
+P-02 model, on a scratch copy of data/patchcore_cups/. dedup-test, dryrun and the B2 commands are
+photos-only. The default (--set photos) is unchanged.
 """
 
 from __future__ import annotations
@@ -53,6 +59,42 @@ CAPTURE = {"gray_card": "off", "item_crop": True, "align": False, "min_shadow_ra
 # dHash Hamming distance <= 6 OR 32x32 grayscale correlation >= 0.97.
 DHASH_MAX, CORR_MIN = 6, 0.97
 
+# ---- --set: which product/dataset this run works on ----------------------------------------------
+SET = "photos"
+PREFIX = ""  # dataset folder = DATASET / (PREFIX + split) for the five splits
+TEST_TITLE = "Development test, not independent: same 2 physical cups, wood background unseen in training."
+P02_OUT, P02_WORK = OUT, WORK  # the photos model (P-02): read by `compare`, never written
+PHOTOS_ONLY = {"dedup-test", "dryrun", "freeze-b2", "apply-b2", "restore-b"}
+LIVE = {"PREFIX": "live_", "OUT": ROOT / "eval" / "patchcore_live", "WORK": ROOT / ".work" / "patchcore_live",  # outside data/ (gitignored)
+        "PRODUCT_NAME": "Paper cup (live rig)",
+        "TEST_TITLE": "Development, live rig, not independent: same physical cups across sets",
+        "RULE_SOURCE": ("Inspect Chain demo rule (unit, not a buyer specification): a deformed cup (heavy crush) "
+                        "is rejected. Detector thresholds are provisional, development only, fitted on the "
+                        "calibration defects (eval/patchcore_live/thresholds.json).")}
+
+
+def use_set(name: str) -> None:
+    """Point the module at one product's dataset/eval/work folders. 'photos' = P-02 as before."""
+    global SET
+    if name == "photos":
+        return
+    if name != "live":
+        raise SystemExit(f"unknown --set {name}")
+    SET = name
+    globals().update(LIVE)
+
+
+def _roi() -> dict:
+    """photos: the fixed 960x1280 ROI. live: the whole frame of the first live setup image (the
+    ROI is scaled to each image, so the whole frame stays the whole frame)."""
+    if SET == "photos":
+        return ROI
+    import cv2
+
+    img = cv2.imread(str(_files("setup_good")[0]))
+    h, w = img.shape[:2]
+    return {"x": 0, "y": 0, "w": w, "h": h, "ref_width": w, "ref_height": h}
+
 
 def _env() -> None:
     os.environ["DATA_DIR"] = str(WORK)
@@ -60,8 +102,12 @@ def _env() -> None:
     os.environ.setdefault("VISION_BACKBONE", "resnet18")
 
 
+def _dir(split: str) -> Path:
+    return DATASET / (PREFIX + split if split in SPLITS else split)
+
+
 def _files(split: str) -> list[Path]:
-    d = DATASET / split
+    d = _dir(split)
     if not d.is_dir():
         raise SystemExit(f"missing folder: {d}")
     files = sorted(p for p in d.iterdir() if p.is_file())
@@ -75,6 +121,8 @@ def _sha(p: Path) -> str:
 
 
 def _tags() -> dict[tuple[str, str], dict]:
+    if SET != "photos" and not (OUT / "tags.csv").exists():
+        return {}  # the live frames have no background/pose tags
     with (OUT / "tags.csv").open(encoding="utf-8") as f:
         return {(r["split"], r["file"]): r for r in csv.DictReader(f)}
 
@@ -91,7 +139,7 @@ def _capture():
     from backend.app.services.capture.config import CaptureConfig, ProductCapture
 
     return ProductCapture(product_id=PRODUCT, config=CaptureConfig.model_validate(CAPTURE),
-                          roi=RoiTemplate.model_validate(ROI))
+                          roi=RoiTemplate.model_validate(_roi()))
 
 
 def leaked(split: str) -> dict[str, str]:
@@ -200,8 +248,8 @@ def _setup_product() -> None:
     make_product(PRODUCT, unit_id=UNIT)
     with WriteSession.begin() as s:
         p = s.get(Product, PRODUCT)
-        p.name = "Paper cup (black ripple wall)"
-        p.roi_json = json.dumps(ROI)
+        p.name = PRODUCT_NAME
+        p.roi_json = json.dumps(_roi())
         p.capture_config_json = json.dumps(CAPTURE, sort_keys=True)
 
 
@@ -210,7 +258,7 @@ def cmd_train(args: argparse.Namespace) -> None:
 
     if WORK.exists():
         if not args.force:
-            raise SystemExit(f"{WORK} exists; pass --force to rebuild it from dataset/setup_good")
+            raise SystemExit(f"{WORK} exists; pass --force to rebuild it from {_dir('setup_good')}")
         shutil.rmtree(WORK)
     _env()
     import numpy as np
@@ -234,7 +282,7 @@ def cmd_train(args: argparse.Namespace) -> None:
     d = WORK / row.path
     doc = {"model_version": t.model_version, "product_id": PRODUCT, "trained_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "train_seconds_incl_heldout": round(secs, 1), "settings": m.bank.settings.as_dict(),
-           "capture": CAPTURE, "roi": ROI, "training_images": added, "refused_by_gate": refused,
+           "capture": CAPTURE, "roi": _roi(), "training_images": added, "refused_by_gate": refused,
            "memory_bank": {"rows": int(m.bank.memory.shape[0]), "dims": int(m.bank.memory.shape[1]),
                            "grid": list(m.bank.grid), "patches_before_coreset": int(m.features.shape[0] * m.features.shape[1])},
            "files": {f.name: f.stat().st_size for f in sorted(d.iterdir())},
@@ -394,7 +442,7 @@ def _heat_sheet(rows: list[dict], name: str) -> dict:
     import numpy as np
 
     rows = sorted(rows, key=lambda r: (r["label"], float(r["score"] or 0)))
-    maps = _maps([DATASET / r["split"] / r["file"] for r in rows])
+    maps = _maps([_dir(r["split"]) / r["file"] for r in rows])
     tiles, edge = [], {}
     for r, (crop, amap, _, (px, py)) in zip(rows, maps):
         s = crop.shape[0]
@@ -799,7 +847,7 @@ def cmd_test(args: argparse.Namespace) -> None:
             sub = [r for r in ins if r[key] == val]
             split_by[f"{key}={val}"] = {"good": bands("good", sub), "defect": bands("defect", sub)}
     ev = _evalmod()
-    res = {"title": "Development test, not independent: same 2 physical cups, wood background unseen in training.",
+    res = {"title": TEST_TITLE,
            "run": run_no, "model_version": t.model_version, "thresholds": {"pass": t.threshold_pass, "unsure": t.threshold_unsure,
                                                                             "label": frozen["label"]},
            "excluded": excl["excluded"], "n": {"good": len([r for r in rows if r["label"] == "good"]),
@@ -864,16 +912,16 @@ def install_product(c, headers: dict, log=print) -> str:
         log(f"created product {pid}")
     prod = ok(c.get(f"/products/{pid}", headers=headers), "read product")
     if not prod.get("roi_locked"):
-        ok(c.put(f"/products/{pid}/roi", json=ROI, headers=headers), "set ROI")
+        ok(c.put(f"/products/{pid}/roi", json=_roi(), headers=headers), "set ROI")
         ok(c.post(f"/products/{pid}/roi/lock", headers=headers), "lock ROI")
-        log("inspection region set to the whole 960x1280 frame and locked")
+        log(f"inspection region set to the whole {_roi()['w']}x{_roi()['h']} frame and locked")
     ok(c.put(f"/products/{pid}/capture-config", json={"capture_config": CAPTURE}, headers=headers), "capture settings")
     have = ok(c.get(f"/products/{pid}/samples", headers=headers), "list samples")
     if not have:
         for f in _files("setup_good"):
             ok(c.post(f"/products/{pid}/samples", files={"image": (f.name, f.read_bytes(), "image/jpeg")},
                       headers=headers), f"sample {f.name}")
-        log(f"added {len(_files('setup_good'))} good samples from dataset/setup_good")
+        log(f"added {len(_files('setup_good'))} good samples from {_dir('setup_good')}")
     try:
         cur = impl.current_model(pid)
     except DomainError:
@@ -881,7 +929,7 @@ def install_product(c, headers: dict, log=print) -> str:
     if cur and (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) == \
             (t.model_version, t.threshold_pass, t.threshold_unsure):
         log(f"model {t.model_version} with the frozen thresholds is already current")
-    elif cur and (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) == \
+    elif SET == "photos" and cur and (cur["model_version"], cur["threshold_pass"], cur["threshold_unsure"]) == \
             (t.model_version, B2_PASS, t.threshold_unsure):
         log(f"model {t.model_version} is current with the B2 thresholds; left as is (restore-b switches back)")
     else:
@@ -969,13 +1017,78 @@ def cmd_dryrun(_: argparse.Namespace) -> None:
     print("\n".join(L))
 
 
-def main() -> int:
+# ---- compare (--set live): the live test frames scored with the P-02 model ------------------------
+
+def cmd_compare(args: argparse.Namespace) -> None:
+    """Score the live test frames with the P-02 (photos) model, on a COPY of its work folder, so
+    P-02's own files are never written. Bands under P-02's method B and B2 files (read only)."""
+    import shutil
+    import tempfile
+
+    if SET != "live":
+        raise SystemExit("compare is for --set live (it scores the live test frames with the P-02 model)")
+    b = json.loads((P02_OUT / "thresholds.json").read_text(encoding="utf-8"))["thresholds"]
+    b2 = json.loads((P02_OUT / "thresholds_b2.json").read_text(encoding="utf-8"))["thresholds"]
+    scratch = Path(args.scratch) if args.scratch else Path(tempfile.mkdtemp(prefix="p02_compare_"))
+    work = scratch / "patchcore_cups"
+    if work.exists():
+        raise SystemExit(f"{work} exists: give an empty --scratch folder")
+    shutil.copytree(P02_WORK, work)
+    os.environ["DATA_DIR"] = str(work)
+    os.environ.setdefault("APP_ENV", "test")
+    os.environ.setdefault("VISION_BACKBONE", "resnet18")
+    import numpy as np
+
+    from backend.app.services.vision import impl
+
+    cur = impl.current_model(PRODUCT)["model_version"]
+    if cur != b["model_version"]:
+        raise SystemExit(f"the copied P-02 work folder has model {cur}, not the frozen {b['model_version']}")
+    excl = json.loads((OUT / "test_exclusions.json").read_text(encoding="utf-8"))
+    skip = {(e["split"], e["file"]) for e in excl["excluded"]}
+    rows = []
+    for split in ("test_good", "test_defect"):
+        rows += _score_split(split, {f for s, f in skip if s == split}, {})
+    sets = {"B": b, "B2": b2}
+    for r in rows:
+        for k, t in sets.items():
+            r[f"band_{k}"] = _bands(float(r["score"]), float(t["threshold_pass"]), float(t["threshold_unsure"])) \
+                if r["inspected"] else "not_inspected"
+    with (OUT / "compare_p02.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    ins = [r for r in rows if r["inspected"]]
+    res = {"what": "live test frames scored with the P-02 photos model (copy of data/patchcore_cups)",
+           "model_version": cur, "thresholds": {k: {"pass": t["threshold_pass"], "unsure": t["threshold_unsure"],
+                                                    "method": t["method"]} for k, t in sets.items()},
+           "n": {lab: len([r for r in rows if r["label"] == lab]) for lab in ("good", "defect")},
+           "not_inspected": [{"file": r["file"], "label": r["label"], "gate_failed": r["gate_failed"]}
+                             for r in rows if not r["inspected"]],
+           "bands": {k: {lab: {x: [r[f"band_{k}"] for r in ins if r["label"] == lab].count(x)
+                               for x in ("pass", "unsure", "fail")} for lab in ("good", "defect")} for k in sets},
+           "median_ms": float(np.median([r["ms"] for r in rows])),
+           "scores": {lab: sorted(round(float(r["score"]), 4) for r in ins if r["label"] == lab)
+                      for lab in ("good", "defect")}}
+    if ins:
+        res["peaks"] = _heat_sheet(list(ins), "heatmaps_p02_test.jpg")
+    (OUT / "compare_p02.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    print(json.dumps({k: res[k] for k in ("model_version", "n", "not_inspected", "bands", "median_ms")}, indent=1))
+    print(f"scratch copy (delete when done): {scratch}")
+
+
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--set", default="photos", choices=("photos", "live"), dest="dataset_set",
+                    help="photos: P-02 (default, unchanged); live: the live-rig product P-03")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    cp = sub.add_parser("compare", help="--set live: score the live test frames with the P-02 model (scratch copy)")
+    cp.add_argument("--scratch", default="", help="empty folder for the copy (default: a new temp folder)")
+    cp.set_defaults(fn=cmd_compare)
     sub.add_parser("dedup-test").set_defaults(fn=cmd_dedup_test)
     sub.add_parser("crops").set_defaults(fn=cmd_crops)
     t = sub.add_parser("train")
-    t.add_argument("--force", action="store_true", help="delete data/patchcore_cups/ and rebuild")
+    t.add_argument("--force", action="store_true", help="delete the work folder (data/patchcore_cups/ or .work/patchcore_live/) and rebuild")
     t.set_defaults(fn=cmd_train)
     sub.add_parser("calibrate").set_defaults(fn=cmd_calibrate)
     f = sub.add_parser("freeze")
@@ -997,7 +1110,10 @@ def main() -> int:
         p = sub.add_parser(name, help=f"app database: {what} thresholds for NEW batches of the cup product")
         p.add_argument("--unit", default="U-01")
         p.set_defaults(fn=fn)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
+    if args.dataset_set != "photos" and args.cmd in PHOTOS_ONLY:
+        raise SystemExit(f"{args.cmd} is for the photos product (P-02) only")
+    use_set(args.dataset_set)
     OUT.mkdir(parents=True, exist_ok=True)
     args.fn(args)
     return 0

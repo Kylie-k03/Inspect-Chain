@@ -1,0 +1,150 @@
+{
+  "title": "Development, live rig, not independent: same physical cups across sets",
+  "run": 1,
+  "model_version": "pm-598d99bc8423",
+  "thresholds": {
+    "pass": "2.691781",
+    "unsure": "2.691782",
+    "label": "provisional, development only, fitted on the calibration defects"
+  },
+  "excluded": [],
+  "n": {
+    "good": 10,
+    "defect": 10
+  },
+  "not_inspected": [],
+  "bands": {
+    "good": {
+      "pass": 10,
+      "unsure": 0,
+      "fail": 0
+    },
+    "defect": {
+      "pass": 0,
+      "unsure": 0,
+      "fail": 10
+    }
+  },
+  "binary_unsure_as_caught": {
+    "tp": 10,
+    "fn": 0,
+    "fp": 0,
+    "tn": 10,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall_defect_detection_rate": 1.0,
+    "f1": 1.0,
+    "specificity": 1.0,
+    "false_acceptance_rate": 0.0,
+    "false_rejection_rate": 0.0
+  },
+  "binary_unsure_as_missed": {
+    "tp": 10,
+    "fn": 0,
+    "fp": 0,
+    "tn": 10,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall_defect_detection_rate": 1.0,
+    "f1": 1.0,
+    "specificity": 1.0,
+    "false_acceptance_rate": 0.0,
+    "false_rejection_rate": 0.0
+  },
+  "roc_auc": 1.0,
+  "pr_auc_average_precision": 1.0,
+  "escape_rate_ci95": {
+    "k": 0,
+    "n": 10,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.2775401687666166
+    ]
+  },
+  "false_reject_rate_ci95": {
+    "k": 0,
+    "n": 10,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.2775401687666166
+    ]
+  },
+  "by_condition": {
+    "background=": {
+      "good": {
+        "pass": 10,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 0,
+        "unsure": 0,
+        "fail": 10
+      }
+    },
+    "pose=": {
+      "good": {
+        "pass": 10,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 0,
+        "unsure": 0,
+        "fail": 10
+      }
+    },
+    "exposure=": {
+      "good": {
+        "pass": 10,
+        "unsure": 0,
+        "fail": 0
+      },
+      "defect": {
+        "pass": 0,
+        "unsure": 0,
+        "fail": 10
+      }
+    }
+  },
+  "median_ms": 159.3,
+  "mean_ms": 182.2,
+  "scores": {
+    "good": [
+      2.0863,
+      2.1242,
+      2.1345,
+      2.1359,
+      2.1428,
+      2.1476,
+      2.1733,
+      2.1872,
+      2.2218,
+      2.3896
+    ],
+    "defect": [
+      2.839,
+      2.9626,
+      2.9974,
+      3.0201,
+      3.3701,
+      3.4053,
+      3.4148,
+      3.4825,
+      3.5369,
+      3.6381
+    ]
+  },
+  "peaks_all": {
+    "defect": {
+      "peak_at_crop_edge": 0,
+      "of": 10
+    },
+    "good": {
+      "peak_at_crop_edge": 7,
+      "of": 10
+    }
+  }
+}

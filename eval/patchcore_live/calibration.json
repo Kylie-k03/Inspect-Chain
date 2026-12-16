@@ -1,0 +1,193 @@
+{
+  "model_version": "pm-598d99bc8423",
+  "calibrated_at": "2026-12-16T16:36:52Z",
+  "excluded_calib_good": {},
+  "not_inspected": [],
+  "good": {
+    "n": 15,
+    "min": 1.7251,
+    "p25": 2.0654,
+    "median": 2.0992,
+    "p75": 2.1519,
+    "max": 2.5428
+  },
+  "defect": {
+    "n": 12,
+    "min": 2.8407,
+    "p25": 2.9969,
+    "median": 3.1199,
+    "p75": 3.2837,
+    "max": 3.74
+  },
+  "auroc_all": 1.0,
+  "by_condition": {
+    "good / background=": {
+      "n": 15,
+      "min": 1.7251,
+      "p25": 2.0654,
+      "median": 2.0992,
+      "p75": 2.1519,
+      "max": 2.5428
+    },
+    "defect / background=": {
+      "n": 12,
+      "min": 2.8407,
+      "p25": 2.9969,
+      "median": 3.1199,
+      "p75": 3.2837,
+      "max": 3.74
+    },
+    "good / pose=": {
+      "n": 15,
+      "min": 1.7251,
+      "p25": 2.0654,
+      "median": 2.0992,
+      "p75": 2.1519,
+      "max": 2.5428
+    },
+    "defect / pose=": {
+      "n": 12,
+      "min": 2.8407,
+      "p25": 2.9969,
+      "median": 3.1199,
+      "p75": 3.2837,
+      "max": 3.74
+    },
+    "good / exposure=": {
+      "n": 15,
+      "min": 1.7251,
+      "p25": 2.0654,
+      "median": 2.0992,
+      "p75": 2.1519,
+      "max": 2.5428
+    },
+    "defect / exposure=": {
+      "n": 12,
+      "min": 2.8407,
+      "p25": 2.9969,
+      "median": 3.1199,
+      "p75": 3.2837,
+      "max": 3.74
+    }
+  },
+  "auroc_within_condition": {
+    "background=": {
+      "auroc": 1.0,
+      "n_good": 15,
+      "n_defect": 12
+    },
+    "pose=": {
+      "auroc": 1.0,
+      "n_good": 15,
+      "n_defect": 12
+    }
+  },
+  "methods": {
+    "A_c051_good_only_setup": {
+      "how": "existing rule (C-051): setup held-out max + margin; UNSURE band above it. Uses no calibration image, so these counts are not fitted.",
+      "threshold_pass": 3.040745,
+      "threshold_unsure": 3.631244,
+      "escapes": 4,
+      "defect_unsure": 7,
+      "defect_fail": 1,
+      "false_rejects": 0,
+      "good_unsure": 0,
+      "good_pass": 15,
+      "unsure_total": 7,
+      "n_good": 15,
+      "n_defect": 12,
+      "loo": null
+    },
+    "B_zero_escape_fit": {
+      "how": "OPTIMISTIC: PASS just below the lowest calibration defect, UNSURE up to the highest calibration good. Fitted on the same defect images it is counted on.",
+      "threshold_pass": 2.691781,
+      "threshold_unsure": 2.691782,
+      "escapes": 0,
+      "defect_unsure": 0,
+      "defect_fail": 12,
+      "false_rejects": 0,
+      "good_unsure": 0,
+      "good_pass": 15,
+      "unsure_total": 0,
+      "n_good": 15,
+      "n_defect": 12,
+      "loo": {
+        "escapes": 0,
+        "false_rejects": 0,
+        "defect_unsure": 0,
+        "good_unsure": 0,
+        "n_good": 15,
+        "n_defect": 12,
+        "escape_rate": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2425007574992425
+          ]
+        },
+        "false_reject_rate": {
+          "k": 0,
+          "n": 15,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.20388926630434784
+          ]
+        }
+      }
+    },
+    "C_good_p95": {
+      "how": "PASS at the 95th percentile (nearest rank) of calibration good scores, UNSURE up to the highest good. Fitted on good images only, so the escape count is not fitted.",
+      "threshold_pass": 2.542835,
+      "threshold_unsure": 2.691781,
+      "escapes": 0,
+      "defect_unsure": 0,
+      "defect_fail": 12,
+      "false_rejects": 0,
+      "good_unsure": 0,
+      "good_pass": 15,
+      "unsure_total": 0,
+      "n_good": 15,
+      "n_defect": 12,
+      "loo": {
+        "escapes": 0,
+        "false_rejects": 0,
+        "defect_unsure": 0,
+        "good_unsure": 1,
+        "n_good": 15,
+        "n_defect": 12,
+        "escape_rate": {
+          "k": 0,
+          "n": 12,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.2425007574992425
+          ]
+        },
+        "false_reject_rate": {
+          "k": 0,
+          "n": 15,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.20388926630434784
+          ]
+        }
+      }
+    }
+  },
+  "mean_ms": 179.6,
+  "peaks": {
+    "defect": {
+      "peak_at_crop_edge": 0,
+      "of": 12
+    },
+    "good": {
+      "peak_at_crop_edge": 13,
+      "of": 15
+    }
+  }
+}

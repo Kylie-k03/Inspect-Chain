@@ -1,0 +1,41 @@
+{
+  "label": "provisional, development only, fitted on the calibration defects",
+  "method": "B_zero_escape_fit",
+  "how": "OPTIMISTIC: PASS just below the lowest calibration defect, UNSURE up to the highest calibration good. Fitted on the same defect images it is counted on.",
+  "thresholds": {
+    "product_id": "CUP-01",
+    "model_version": "pm-598d99bc8423",
+    "threshold_pass": "2.691781",
+    "threshold_unsure": "2.691782",
+    "status": "provisional",
+    "n_samples": 15,
+    "heldout_max": "2.542835",
+    "heldout_median": "2.099203",
+    "margin": "0.000000",
+    "band": "0.000001",
+    "computed_at": "2026-12-16T16:37:12.094Z",
+    "warning": "provisional, development only, fitted on the calibration defects",
+    "method": "labelled_zero_escape",
+    "n_defect": 12
+  },
+  "calibration_counts": {
+    "escapes": 0,
+    "defect_unsure": 0,
+    "defect_fail": 12,
+    "false_rejects": 0,
+    "good_unsure": 0,
+    "good_pass": 15,
+    "n_good": 15,
+    "n_defect": 12
+  },
+  "leave_one_out": {
+    "escapes": 0,
+    "false_rejects": 0,
+    "defect_unsure": 0,
+    "good_unsure": 0,
+    "n_good": 15,
+    "n_defect": 12
+  },
+  "calibration_scores_sha256": "928ad7334ece2e11546dc32524542d4cf98a0c4f89e540ceef067c6fd91e2be3",
+  "note": "heldout_max / heldout_median / n_samples describe the good calibration photos; margin is 0 because PASS is set below the highest good score (method B); band = UNSURE - PASS."
+}

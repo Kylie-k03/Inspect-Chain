@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="294" font-family="sans-serif" font-size="12">
+<rect width="760" height="294" fill="white"/><text x="10" y="20" font-size="14" font-weight="bold">Calibration scores, model pm-598d99bc8423</text>
+<line x1="555.9" y1="30" x2="555.9" y2="264" stroke="#888" stroke-dasharray="4 3"/><text x="558.9" y="278" fill="#888">A pass 3.041</text>
+<line x1="475.6" y1="30" x2="475.6" y2="264" stroke="#c00" stroke-dasharray="4 3"/><text x="478.6" y="278" fill="#c00">B pass 2.692</text>
+<line x1="441.3" y1="30" x2="441.3" y2="264" stroke="#06c" stroke-dasharray="4 3"/><text x="444.3" y="278" fill="#06c">C pass 2.543</text>
+<text x="10" y="54">good, all (n=15)</text>
+<circle cx="253.2" cy="45" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="289.4" cy="50" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="330.7" cy="55" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="331.2" cy="45" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="331.8" cy="50" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="336.7" cy="55" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="337.7" cy="45" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="339.3" cy="50" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="340.6" cy="55" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="344.9" cy="45" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="351.1" cy="50" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="351.7" cy="55" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="438.8" cy="45" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="440.6" cy="50" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="441.3" cy="55" r="4" fill="#2a7" fill-opacity="0.6"/>
+<text x="10" y="88">defect, all (n=12)</text>
+<circle cx="509.9" cy="79" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="535.4" cy="84" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="539.5" cy="89" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="548.0" cy="79" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="564.4" cy="84" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="572.4" cy="89" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="575.9" cy="79" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="580.0" cy="84" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="600.9" cy="89" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="644.5" cy="79" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="652.5" cy="84" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="716.8" cy="89" r="4" fill="#c33" fill-opacity="0.6"/>
+<text x="10" y="122">good,  (n=15)</text>
+<circle cx="253.2" cy="113" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="289.4" cy="118" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="330.7" cy="123" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="331.2" cy="113" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="331.8" cy="118" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="336.7" cy="123" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="337.7" cy="113" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="339.3" cy="118" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="340.6" cy="123" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="344.9" cy="113" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="351.1" cy="118" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="351.7" cy="123" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="438.8" cy="113" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="440.6" cy="118" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="441.3" cy="123" r="4" fill="#2a7" fill-opacity="0.6"/>
+<text x="10" y="156">defect,  (n=12)</text>
+<circle cx="509.9" cy="147" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="535.4" cy="152" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="539.5" cy="157" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="548.0" cy="147" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="564.4" cy="152" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="572.4" cy="157" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="575.9" cy="147" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="580.0" cy="152" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="600.9" cy="157" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="644.5" cy="147" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="652.5" cy="152" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="716.8" cy="157" r="4" fill="#c33" fill-opacity="0.6"/>
+<text x="10" y="190">good,  (n=15)</text>
+<circle cx="253.2" cy="181" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="289.4" cy="186" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="330.7" cy="191" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="331.2" cy="181" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="331.8" cy="186" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="336.7" cy="191" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="337.7" cy="181" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="339.3" cy="186" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="340.6" cy="191" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="344.9" cy="181" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="351.1" cy="186" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="351.7" cy="191" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="438.8" cy="181" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="440.6" cy="186" r="4" fill="#2a7" fill-opacity="0.6"/>
+<circle cx="441.3" cy="191" r="4" fill="#2a7" fill-opacity="0.6"/>
+<text x="10" y="224">defect,  (n=12)</text>
+<circle cx="509.9" cy="215" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="535.4" cy="220" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="539.5" cy="225" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="548.0" cy="215" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="564.4" cy="220" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="572.4" cy="225" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="575.9" cy="215" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="580.0" cy="220" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="600.9" cy="225" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="644.5" cy="215" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="652.5" cy="220" r="4" fill="#c33" fill-opacity="0.6"/>
+<circle cx="716.8" cy="225" r="4" fill="#c33" fill-opacity="0.6"/>
+<text x="218.0" y="292" fill="#666">1.62</text>
+<text x="320.0" y="292" fill="#666">2.07</text>
+<text x="422.0" y="292" fill="#666">2.51</text>
+<text x="524.0" y="292" fill="#666">2.95</text>
+<text x="626.0" y="292" fill="#666">3.40</text>
+<text x="728.0" y="292" fill="#666">3.84</text>
+</svg>
